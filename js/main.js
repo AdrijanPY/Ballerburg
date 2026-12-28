@@ -1,10 +1,12 @@
+import {marketInfo,changeLabel,warning,budgetPanel,project} from './budget.js'
+import {limits} from './economy.js'
 import {initUI,$,all,svg} from './ui.js'
 import {icon} from './art.js'
 import {W,H,layouts,maps,mirror} from './world.js'
 import {draw} from './scene.js'
-import {newGame,flight,apply,bot,integrity,allowed,clamp,income,products,sites,target,center,gunKey,
+import {newGame,apply,bot,integrity,allowed,clamp,products,sites,target,center,gunKey,
  guns,balls,kings,cap,buildLimit,burn,problem,names} from './game.js'
-import {wake,boom,emit,step} from './effects.js'
+import {wake,report,impact,silence,durationFor,emit,step} from './effects.js'
 import {connect,generate} from './network.js'
 
 initUI()
@@ -13,8 +15,8 @@ canvas.width=W;canvas.height=H
 const makeSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 let config={map:0,royal:false,rulers:[0,1],seed:makeSeed()},draft,mode='cpu',level=1,service=0
 let state=newGame(config),room,pending,building=false,anim=null,autoAt=0,onlineReady=false
-let muted=false,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,showArc=true
-let fx={debris:[]},inbox=[],toastTimer,screen='',previewKey='',previous=0
+let muted=false,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+let fx={debris:[]},inbox=[],toastTimer,screen='',previous=0
 const playing=()=>state.players[state.active]
 const side=()=>mode==='local'?state.active:mode==='online'?room?.local??0:0
 const user=()=>state.players[side()]
@@ -36,7 +38,7 @@ function view(n){
 }
 all('#views button').forEach((b,i)=>b.onclick=()=>view(i))
 function reset(kind,cfg,difficulty=level){
- view(1);mode=kind;config=cfg;level=difficulty
+ view(1);$('main').classList.remove('firing');mode=kind;config=cfg;level=difficulty
  state=newGame(cfg);anim=null;inbox=[];building=false;fx={debris:[]}
  if(kind!=='online'){room?.close();room=null}
  close();toast('');sync()
@@ -73,6 +75,12 @@ function sync(){
   el.querySelector('small').textContent=mode==='local'?'P'+(i+1):i===side()?'DU':mode==='cpu'?'CPU':'P'+(i+1)
  })
  $('#money').textContent=p.money;$('#supply').textContent=p.powder+' kg';$('#stones').textContent=p.stones
+ $('#people').textContent=p.population
+ $('#mood').textContent=p.mood+' %'
+ $('#economy').classList.toggle('alert',p.mood<60||p.money<0||!!p.siege)
+ $('#economy').setAttribute('aria-label',p.population+' Einwohner, '+p.mood+' % Zufriedenheit. Wirtschaft öffnen')
+ $('#money').classList.toggle('down',p.money<0)
+ $('#supply').classList.toggle('down',p.powder<9)
  $('#turn img').src=icon('flag',state.active)
  $('#turn span').textContent=building?'Bauen · '+(buildLimit(p)-p.placed):anim?'Im Flug':state.winner!==null?'Spielende':
   mode==='online'&&!onlineReady?'Verbinde …':mode==='local'?'Spieler '+(state.active+1):turn?'Dein Zug':mode==='cpu'?'CPU am Zug':'Gegner am Zug'
@@ -80,7 +88,7 @@ function sync(){
  $('#ammo span').textContent=balls[p.ball].name;$('#ammo em').textContent=p.ammo[p.ball]
  $('#ammo img').src=ammoPic(p.ball)
  $('#build').innerHTML=img('hammer')+(building?'Fertig':'Bauen')
- for(const el of all('#controls button,#controls input,.tools button'))el.disabled=!turn||building&&!['build','fire'].includes(el.id)
+ for(const el of all('#controls button,#controls input,.tools button,#economy'))el.disabled=!turn||building&&!['build','fire'].includes(el.id)
  $('#fire i').innerHTML=svg(building?'close':'target')
  updateAim()
  fx.sites=building?sites(state,p):[]
@@ -97,11 +105,12 @@ function action(a,remote=false){
   const p=before.players[before.active]
   before.angle=a.angle;p.angle=a.angle
   const {path}=result.shot
-  anim={before,result,start:performance.now(),duration:reduced?430:clamp(path.length*7,750,2600)}
-  if(!muted)boom(1.4)
+  anim={before,result,start:performance.now(),duration:durationFor(path.length,reduced)}
+  if(!muted)report(p)
+  $('main').classList.add('firing')
   if(!reduced)emit(fx,path[0].x,path[0].y,18,true)
   $('#tip').hidden=true
-  all('#controls button,#controls input,.tools button').forEach(el=>el.disabled=true)
+  all('#controls button,#controls input,.tools button,#economy').forEach(el=>el.disabled=true)
   $('#turn span').textContent='Im Flug'
  }else finish(result)
  return true
@@ -109,8 +118,14 @@ function action(a,remote=false){
 function finish(result){
  anim=null;fx.ball=null;fx.recoil=0
  const msg=result.events.filter(e=>e.msg).map(e=>e.msg)
- if(result.shot&&!muted)boom(result.events.length>1?1.6:1)
+ if(result.shot&&!muted)impact(result)
+ $('main').classList.remove('firing')
  for(const event of result.events)if(event.radius&&!reduced)emit(fx,event.x,event.y,event.radius)
+ if(result.shot||result.passed){
+  const who=playing()
+  if(who.siege&&state.winner===null)msg.push('Nachschub fehlt · '+who.siege+'/'+limits.siege)
+  else if(who.money<0&&state.winner===null)msg.push('Schulden · '+Math.abs(who.money)+' Gold')
+ }
  if(msg.length)toast(msg.join(' · '))
  sync()
  if(state.winner!==null)win()
@@ -139,9 +154,10 @@ function tick(t){
   const path=result.shot.path
   if(progress>=1)finish(result)
   else{
-   const ball=path[Math.max(0,Math.floor(progress*path.length))]
-   fx.ball=ball;fx.recoil=reduced?0:Math.max(0,1-progress*5)
-   if(!reduced)fx.debris.push({...ball,vx:0,vy:-18,life:.22,w:3,k:'#f8f1e0ae'})
+   const pos=clamp(progress,0,1)*(path.length-1),idx=Math.floor(pos),fraction=pos-idx
+   const u=path[idx],v=path[idx+1]||u
+   fx.ball={x:u.x+(v.x-u.x)*fraction,y:u.y+(v.y-u.y)*fraction}
+   fx.recoil=reduced?0:Math.max(0,1-(t-start)/230)
   }
  }else if(mode==='cpu'&&state.active===1&&state.winner===null&&!dialog.open&&t>autoAt){
   const actions=bot(structuredClone(state),level)
@@ -150,22 +166,8 @@ function tick(t){
   action(inbox.shift(),true)
  }
  step(fx,dt)
- const p=playing()
- const key=[state.turn,state.seed,p.slot,p.angle,p.charge,p.ball,p.selected,p.placed,myTurn(),building,showArc].join(',')
- if(key!==previewKey){
-  previewKey=key
-  fx.preview=[]
-  if(myTurn()&&!building&&showArc&&p.gun){
-   const path=flight(p.flag?state:{...state,wind:0},p.angle,p.charge,p.ball,true).path
-   let last=path[0]
-   for(const pt of path){
-    if(Math.hypot(pt.x-last.x,pt.y-last.y)>10){
-     fx.preview.push(pt);last=pt
-     if(fx.preview.length===17)break
-    }
-   }
-  }
- }
+ const rise=!reduced&&fx.ball?Math.max(0,118-fx.ball.y):0
+ fx.rise=rise>0?rise:(fx.rise||0)*Math.exp(-dt*10)
  draw(ctx,anim?.before||state,reduced?0:t,fx)
  requestAnimationFrame(tick)
 }
@@ -234,7 +236,7 @@ document.addEventListener('pointerdown',()=>{if(!muted)wake()})
 $('#build').onclick=build
 $('#fire').onclick=fire
 $('#sound').onclick=()=>{
- muted=!muted
+ muted=!muted;silence(muted)
  if(!muted)wake()
  $('#sound').innerHTML=svg(muted?'mute':'sound')
  $('#sound').title=muted?'Ton einschalten':'Ton ausschalten';$('#sound').setAttribute('aria-label',$('#sound').title)
@@ -272,28 +274,48 @@ function select(type){
  all('.row').forEach(b=>b.onclick=()=>{
   const n=+b.dataset.n
   if(action({type,n})&&(!gun||p.gun))close()
-  else market()
+  else market(gun?1:0)
  })
- on('#toMarket',()=>market())
+ on('#toMarket',()=>market(gun?1:0))
 }
 function market(tab=0){
- const p=user(),list=products(state,p),profit=income(p)
+ const p=user(),list=products(state,p)
  const goods=tab===0?list.filter(q=>!q.bonus&&q.gun===undefined):tab===1?list.filter(q=>q.gun!==undefined):list.filter(q=>q.bonus)
  const html=goods.map(a=>{
   const g=a.gun!==undefined,full=a.max||!a.price
-  const desc=g?(p.selected===a.gun&&p.gun?'Reparatur · '+p.gun+' / '+cap(p)+' TP':guns[a.gun].desc):a.bonus?a.bonus+' pro Runde · Stufe '+p[a.id]+'/3':'Vorrat: '+(a.id==='flag'?(p.flag?'vorhanden':'zerstört'):a.ball!==undefined?p.ammo[a.ball]:p[a.id]+(a.id==='powder'?' kg':''))
-  const pic=g?'cannon':a.id==='stones'?'brick':a.id==='powder'||a.id==='mill'?'powder':a.id==='flag'?'flag':a.id==='quarry'?'brick':a.id==='mine'?'coin':'ball'
-  return '<div class="row">'+(a.ball!==undefined?'<img alt="" src="'+ammoPic(a.ball)+'">':img(pic,p.i))+'<span><b>'+a.title+'</b><small>'+desc+'</small></span><button class="price" data-id="'+a.id+'" '+(a.price>p.money||full?'disabled':'')+'>'+(full?'Max.':money(a.price))+'</button></div>'
+  let desc
+  if(g)desc=a.repair?'Reparatur · '+p.gun+' / '+cap(p)+' TP':guns[a.gun].desc
+  else if(a.bonus)desc=a.bonus+(a.id==='festival'?'':' · Stufe '+p[a.id]+'/3')
+  else if(a.id==='flag')desc=p.flag?'Vorhanden':'Zerstört'
+  else desc='Vorrat · '+(a.ball!==undefined?p.ammo[a.ball]:p[a.id]+(a.id==='powder'?' kg':''))
+  const pic=g?'cannon':a.id==='stones'||a.id==='quarry'?'brick':a.id==='powder'||a.id==='mill'?'powder':a.id==='flag'?'flag':a.id==='festival'?'smile':'coin'
+  return '<div class="row">'+(a.ball!==undefined?'<img alt="" src="'+ammoPic(a.ball)+'">':img(pic,p.i))+'<span><b>'+a.title+'</b><small>'+desc+'</small></span>'+changeLabel(a)+'<button class="price" aria-label="'+a.title+' · '+(full?'nicht verfügbar':a.price+' Gold')+'" data-id="'+a.id+'" '+(a.price>p.money||full?'disabled':'')+'>'+(full?(a.id==='festival'&&p.festival?'Gefeiert':'Max.'):money(a.price))+'</button></div>'
  }).join('')
+ const issue=problem(p)
  panel('Markt <em>'+money(p.money)+'</em>',choices('tabs',['Vorräte','Geschütze','Wirtschaft'],tab)+
- (tab===1?'<p>Wähle einen Platz. Ein Neukauf ersetzt das dortige Geschütz.</p>'+choices('slots',p.slots.map((q,j)=>(j+1)+' · '+percent(p,j)+'%'),p.slot):'')+
- (tab===2?'<h3>Steuern · Stimmung '+p.mood+' %</h3>'+choices('tax',['Niedrig','Normal','Hoch'],p.tax)+'<p>Zum nächsten Zug erhältst du '+profit.money+' Gold, '+profit.powder+' kg Pulver und '+profit.stones+' Ziegel. Stimmung '+(profit.mood>=0?'+':'')+profit.mood+'.</p>':'')+
- '<div class="list">'+html+'</div><div class="actions">'+btn('pass','Aussetzen · +15 Gold')+btn('done','Fertig',true)+'</div>','market')
+  warning(state,p)+marketInfo(state,p)+
+  (tab===0&&issue?'<div class="risk">'+issue+'</div>':'')+
+  (tab===1?'<p>Wähle einen Platz. Ein Neukauf ersetzt das dortige Geschütz.</p>'+choices('slots',p.slots.map((q,j)=>(j+1)+' · '+percent(p,j)+'%'),p.slot):'')+
+  (tab===2?budgetPanel(p)+'<h3>Ausbau und Stadtleben</h3>':'')+
+  '<div class="list">'+html+'</div><div class="actions">'+btn('pass','Zug aussetzen')+btn('done','Fertig',true)+'</div>','market')
+ dialog.scrollTop=0
  function update(a){
-  let y=dialog.scrollTop
+  const y=dialog.scrollTop
   if(action(a)){market(tab);dialog.scrollTop=y}
  }
- pick('tabs',n=>market(n));pick('slots',n=>update({type:'gun',n}));pick('tax',n=>update({type:'tax',n}))
+ pick('tabs',n=>market(n));pick('slots',n=>update({type:'gun',n}))
+ if(tab===2){
+  const slider=$('#tax')
+  slider.oninput=()=>{
+   $('#percentage').textContent=slider.value+' %'
+   slider.style.setProperty('--value',100*slider.value/limits.maxTax+'%')
+   $('#projection').innerHTML=project(p,+slider.value)
+  }
+  slider.onchange=()=>{
+   if(!action({type:'tax',n:+slider.value})){slider.value=p.tax;slider.oninput()}
+  }
+  slider.oninput()
+ }
  all('.price').forEach(b=>b.onclick=()=>update({type:'buy',id:b.dataset.id}))
  on('#pass',()=>{close();action({type:'pass'})})
  on('#done',close)
@@ -373,24 +395,32 @@ function lobby(host,code,options){
 }
 function win(){
  const i=state.winner
- panel((mode==='local'?names[i]+' siegt!':i===side()?'Sieg!':'Niederlage'),' <div class="lobby">'+img('shield',i)+'<p>Der König von '+names[1-i]+' wurde in Runde '+state.round+' getroffen.</p></div><div class="actions">'+btn('again','Neues Spiel',true)+'</div>','end')
+ const who=names[1-i]
+ const reason={
+  king:'Der König von '+who+' wurde getroffen.',
+  debt:who+' ist zahlungsunfähig. Die Schulden haben die Grenze von '+limits.credit+' Gold erreicht.',
+  population:who+' hat nur noch '+state.players[1-i].population+' Einwohner. Die Burg wurde aufgegeben.',
+  siege:who+' konnte vier Züge in Folge keinen Schuss mehr finanzieren und kapituliert.'
+ }[state.reason]
+ panel((mode==='local'?names[i]+' siegt!':i===side()?'Sieg!':'Niederlage'),'<div class="lobby">'+img('shield',i)+'<h3>Runde '+state.round+'</h3><p>'+reason+'</p></div><div class="actions">'+btn('again','Neues Spiel',true)+'</div>','end')
  on('#again',newMenu)
 }
 function settings(){
  panel('Einstellungen','<h3>Animationen</h3>'+choices('motion',['Normal','Reduziert'],+reduced)+
- '<h3>Flugbahnhilfe</h3>'+choices('arc',['Aus','An'],+showArc)+
  '<p>'+maps[state.map].name+' · '+maps[state.map].title+'</p>'+
  (room?'<p>Lobby '+room.code+' · '+(onlineReady?'Verbunden':'Wiederverbindung läuft')+'</p>':'')+
  '<div class="actions">'+btn('new','Neues Spiel')+btn('resume','Zurück',true)+'</div>')
- pick('motion',n=>{reduced=!!n;settings()});pick('arc',n=>{showArc=!!n;settings()})
+ pick('motion',n=>{reduced=!!n;settings()})
  on('#new',newMenu);on('#resume',close)
 }
 on('#guide',()=>panel('Spielanleitung','<h3>Ziel</h3><p>Triff den König unten in der gegnerischen Burg. Die Prozentanzeige zeigt die Mauerstärke. Zerstörte Mauern allein entscheiden kein Duell.</p>'+
- '<h3>Feuer frei</h3><p>Tippe ein Geschütz an oder wähle es unten. Stelle Winkel und Ladung mit den Reglern ein oder ziehe im Tal. Die Punkte zeigen den Anfang der Flugbahn. Hohe Winkel überwinden Berge. Ein Klick auf Feuer beendet deinen Zug.</p>'+
+ '<h3>Feuer frei</h3><p>Tippe ein Geschütz an oder wähle es unten. Stelle Winkel und Ladung mit den Reglern ein oder ziehe im Tal. Beobachte deinen Schuss und korrigiere anhand des Windes. Steile Schüsse überwinden hohe Berge, bleiben aber länger im Wind. Ein Klick auf Feuer beendet deinen Zug.</p>'+
  '<p>Die Pfeiltasten ändern Winkel und Ladung, die Leertaste feuert. Auf dem Handy siehst du im Querformat mehr Details.</p>'+
  '<h3>Taktik</h3><p>Triff die Windfahne, um die Windanzeige auszuschalten. Pulver und Munition explodieren getrennt. Brecher dringen durch Mauern, Brandkugeln brennen nach. Unter Bauen kannst du gelb markierte Stellen mit Ziegeln schließen.</p>'+
- '<h3>Markt</h3><p>Ersetze Kanonen, kaufe Vorräte und Windfahnen oder investiere in die Produktion. Hohe Steuern drücken die Stimmung und damit künftige Einnahmen. Aussetzen bringt 15 Gold zusätzlich.</p>'+
+ '<h3>Steuern und Nachschub</h3><p>Tippe auf die Einwohner oder öffne Markt → Wirtschaft. Ziehe am Steuerregler. Die Bilanz zeigt den nächsten Zug, die Vorschau den langfristigen Effekt. Unter 60 % Zufriedenheit wandern Einwohner ab. Dann sinken Steuereinnahmen und Produktion.</p>'+
+ '<p>Alle drei Runden ändern sich die Weltmarktpreise nach Käufen und Verbrauch beider Seiten. Ein günstiger Vorrat hilft, birgt aber bei einem Lagertreffer mehr Risiko. Beim Aussetzen läuft dein Haushalt weiter.</p>'+
+ '<h3>Wirtschaftliche Niederlage</h3><p>Bei 60 Gold Schulden oder höchstens 50 Einwohnern verlierst du. Ebenso, wenn du vier eigene Züge in Folge weder schießen noch die fehlende Ausrüstung bezahlen kannst. Die Prüfung erfolgt zu Zugbeginn.</p>'+
  '<h3>Online</h3><p>Öffnet oben das Spielmenü und wählt Online. Einer erstellt eine Lobby, der andere tritt mit dem Code beim gleichen Dienst bei. Lasst beide Tabs geöffnet.</p>'))
-on('#settings',settings);on('#mode',newMenu);on('#market',()=>market())
+on('#economy',()=>market(2));on('#settings',settings);on('#mode',newMenu);on('#market',()=>market())
 on('#gun',()=>select('gun'));on('#ammo',()=>select('ball'))
 sync();requestAnimationFrame(tick)

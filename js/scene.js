@@ -141,7 +141,7 @@ function landscape(m){
  c=canvas.getContext('2d');backdrop(maps[m].sky)
  c=main;c.imageSmoothingEnabled=false;c.drawImage(canvas,0,0,W,H)
  const color=skies[maps[m].sky]
- const grad=m===0?gradient(140,H,['#86bc4e','#4c9556','#346755','#274d48','#2a323f']):gradient(160,H,[color[7],color[9],'#171d39'])
+ const grad=m===0?gradient(140,H,['#86bc4e','#4c9556','#346755','#274d48','#2a323f']):gradient(60,H,[color[6],color[8],color[9],'#171d39'])
  // The contour is shared by the renderer and projectile collisions.
  for(let x=269;x<W-269;x++){
   const y=surface(m,x)
@@ -168,13 +168,31 @@ function landscape(m){
 
   }
  }
+ if(m!==0)for(const [peak,top,slope] of maps[m].peaks){
+  // Dark rock faces and stepped bands following the actual collision ridge.
+  for(let j=0;j<115;j++){
+   const v=r(180)+10,x=peak+Math.floor((r(v*2)-v)/slope)
+   const y=top+v
+   if(x<306||x>655||y<surface(m,x)+13)continue
+   const h=8+r(40),dir=x<peak?-1:1
+   poly([x,y,x+dir*h*.33,y+h,x+dir*h*.6,y+h*.88],j%3?'#17163427':'#ffebcb1c')
+  }
+  for(let x=peak-54;x<peak+55;x++){
+   let y=surface(m,x),h=top+47-y
+   if(h>0){
+    rect(x,y,1,Math.floor(h*.68+5+Math.sin(x*.5)*4),x<peak?'#21193442':'#ffeabc31')
+    const cap=m===5?(x>peak?'#edfdff':'#94c5ee'):m===3?'#cde8f2':m===1?'#ffb16f':'#ff773a'
+    rect(x,y,1,Math.floor(h*.29+2+r(4)),cap)
+   }
+  }
+ }
  if(m===0)for(let k=0;k<3;k++)for(let x=298;x<672;x+=3+r(6)){
   const y=188+k*55+Math.abs(x-490)*.46+Math.sin(x/25)*17
   if(y<312&&y>surface(m,x)+21)pine(x,y,8+r(20),['#407046','#275d4b','#204f47'][k],['#619445','#487a4c','#346745'][k])
  }
  if(m===0||m===3)for(let x=328;x<631;x+=3+r(13)){
   let y=surface(m,x)
-  if(y<375)pine(x,y+1,5+r(23),'#1a4946','#33734e')
+  if(y<375&&y>140)pine(x,y+1,5+r(23),'#1a4946','#33734e')
  }
  for(let n=0;n<280;n++){
   let x=295+r(375),y=surface(m,x)+r(170)+13
@@ -415,12 +433,24 @@ export function draw(ctx,state,t,fx={}){
   cache=document.createElement('canvas');cache.width=W;cache.height=H;mapId=map
   c=cache.getContext('2d');landscape(map)
  }
- c=ctx;c.drawImage(cache,0,0)
+ c=ctx;c.save()
+ const rise=Math.round(fx.rise||0)
+ if(rise){
+  c.translate(0,rise)
+  const tone=maps[map].sky
+  rect(0,-rise,W,rise,gradient(-440,0,[['#102458','#191438','#050a20'][tone],skies[tone][0]]))
+  for(let j=0;j<39;j++){
+   const y=-22-j*53%570,x=(172*j+t*.004)%1080-75
+   if(tone===2)rect(x,y,1,1,'#fffdccab')
+   else{rect(x,y,16+j%5*6,1,'#fffbe349');rect(x+12,y+3,15,1,'#fffbe32a')}
+  }
+ }
+ c.drawImage(cache,0,0)
  // Thin, drifting veils of cloud. The bright sun and mountains stay fixed.
  const streak=['#fffff67a','#ffceae65','#b8d1e849'][maps[map].sky]
  for(let j=0;j<8;j++){
   const x=(j*237+t*.005)%1100-70,y=87+(j*41)%78
-  rect(x,y,22+j*2,1,streak);rect(x+13,y+2,16,1,streak)
+  if(y+3<surface(map,x+20)){rect(x,y,22+j*2,1,streak);rect(x+13,y+2,16,1,streak)}
  }
  for(let j=0;j<15;j++){
   let x=360+(j*71+t*.009)%233,y=360+j*13%37
@@ -429,16 +459,10 @@ export function draw(ctx,state,t,fx={}){
  for(let j=0;j<4;j++){
   let x=(450+t*.006+j*11)%1040-25,y=114+Math.floor(6*Math.sin(t*.001+j*.45))+j%3*4
   let v=Math.round(Math.cos(t*.009+j)*1.2)
+  if(y+1>=surface(map,x))continue
   rect(x-1,y,3,1,'#293859');rect(x-3,y-v,2,1,'#293859');rect(x+2,y-v,2,1,'#293859');rect(x,y+1,1,1,'#293859')
  }
  for(let i=0;i<2;i++)castle(players[i],t,i===active?angle:players[i].angle||36,fx.recoil&&i===active?fx.recoil:0,i===active,state.wind)
- const path=fx.preview||[]
- for(let j=0;j<path.length;j++){
-  const {x,y}=path[j]
-  c.globalAlpha=1-(j/path.length)**2
-  oval(x,y+1,2,2,'#242a4d90');oval(x,y,2,2,'#fffee2')
- }
- c.globalAlpha=1
  for(let b of fx.sites||[]){
    const x=mirror(active,b.x),y=b.y
    rect(x-4,y-3,8,6,'#17243dcc');rect(x-3,y-2,6,4,'#ffce57')
@@ -453,7 +477,8 @@ export function draw(ctx,state,t,fx={}){
  for(let a of fx.debris||[])rect(a.x,a.y,a.w,a.w,a.k)
  if(fx.ball){
   const {x,y}=fx.ball
-  if(y<0)poly([x,2,x-6,10,x+6,10],'#ffdf7c')
-  else{oval(x,y,5,5,'#171a24');oval(x-1,y-1,3,3,'#52576b');rect(x-3,y-3,2,2,'#fff')}
+  if(y+rise<0)poly([x,2,x-6,10,x+6,10],'#ffdf7c')
+  else{oval(x,y,6,6,'#ffdaa897');oval(x,y,5,5,'#171a24');oval(x-1,y-1,3,3,'#52576b');rect(x-3,y-3,2,2,'#fff')}
  }
+ c.restore()
 }

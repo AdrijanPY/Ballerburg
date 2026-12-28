@@ -8,8 +8,8 @@ Ein eigenständiges rundenbasiertes Burgduell in 2D. Das Spiel läuft als statis
 
 1. Oben auf **Classic · Gegen CPU** tippen und Gegner, Karte und Spielmodus wählen. Ohne Umstellung beginnt die erste Partie direkt im Sonnental.
 2. Eine der vier Kanonen antippen und die Munition wählen. Winkel und Pulver entweder mit den Reglern einstellen oder im Tal ziehen. Mit **Feuer!** endet der Zug.
-3. Die Punkte markieren den Beginn der Flugbahn. Ziel ist der gegnerische König, unten in der Burg. Der Prozentwert misst die Mauerstärke.
-4. Unter **Markt** lassen sich Geschütze austauschen, beschädigte Waffen reparieren, Vorräte auffüllen und Windfahnen ersetzen. Unter **Bauen** setzt ein Tipp auf ein gelbes Feld einen Ziegel. Mit **Aussetzen** im Markt erhältst du zusätzlich 15 Gold.
+3. Beobachte, wie weit der Wind die Kugel trägt, und korrigiere beim nächsten Schuss. Ziel ist der gegnerische König unten in der Burg. Der Prozentwert misst die Mauerstärke.
+4. Unter **Markt** lassen sich Geschütze austauschen, beschädigte Waffen reparieren, Vorräte auffüllen und Windfahnen ersetzen. Unter **Bauen** setzt ein Tipp auf ein gelbes Feld einen Ziegel. Mit **Zug aussetzen** sparst du Pulver und Munition. Steuern und Unterhalt laufen weiter.
 
 Auf dem Handy lassen sich im Hochformat die beiden Burgen vergrößern. Das Querformat zeigt die ganze Karte. Am Computer ändern die Pfeiltasten Winkel und Ladung, die Leertaste feuert.
 
@@ -27,9 +27,35 @@ GitHub Pages stellt die Dateien bereit. Für die Online-Partie übertragen öffe
 
 ## Regeln und Simulation
 
-Classic startet mit identischen Ressourcen. Im Königsduell haben Konrad, Aurelia, Ragnar, Elara und Baldur je einen Vorteil und einen Nachteil. Goldmine, Pulvermühle und Steinbruch produzieren zu Beginn des eigenen Zuges. Hohe Steuern senken die Stimmung und damit künftige Einnahmen. Die Einkaufspreise schwanken rundenweise.
+In Classic starten beide Burgen mit je 100 Gold, 46 kg Pulver, vier Vollkugeln, einer Sprengkugel und acht Ziegeln. Im Königsduell haben Konrad, Aurelia, Ragnar, Elara und Baldur je einen Vorteil und einen Nachteil. Ragnar tauscht die Sprengkugel gegen eine weitere Vollkugel.
 
-Feldkanone, Mörser und Langrohr unterscheiden sich bei Winkelbereich, Geschwindigkeit und Wirkung. Es gibt Vollkugeln, Sprengkugeln, Brandkugeln und Brecher. Das Zerstören der Windfahne verbirgt die Windangabe und entfernt die Windkorrektur aus der Vorschau. Pulver und Munition haben getrennte Trefferzonen und explodieren abhängig vom Vorrat. Ein tödlicher Königstreffer beendet das Spiel sofort.
+### Wirtschaft und Sieg
+
+Tippe auf das Einwohner-Symbol oder öffne **Markt → Wirtschaft**. Der Steuersatz von 0 bis 50 % gilt für deine nächste Abrechnung. Du siehst sofort den Überschuss nach Unterhalt und die voraussichtliche Entwicklung über fünf Züge unter gleichbleibenden Bedingungen. Hohe Steuern bringen kurzfristig Gold. Wenn die Zufriedenheit unter 60 % fällt, wandern Menschen ab. Ab 70 % ziehen neue Einwohner zu. Mit weniger Einwohnern gehen auch die Steuereinnahmen zurück.
+
+Die Burg kostet 22 Gold je eigenem Zug. Ab deinem zweiten Zug werden Steuern, Erträge und Unterhalt jeweils zu Beginn deines Zuges abgerechnet. Bei 200 Einwohnern oder mehr gelten pro Ausbaustufe folgende Werte.
+
+| Betrieb | Ertrag | Unterhalt |
+| --- | --- | --- |
+| Goldmine | 13 Gold | 4 Gold |
+| Pulvermühle | 5 kg Pulver | 3 Gold |
+| Steinbruch | 2 Ziegel | 3 Gold |
+
+Unter 200 Einwohnern sinkt die Produktion. Ohne Pulvermühle gibt es kein kostenloses Pulver. Ein Stadtfest hebt die Zufriedenheit einmal pro Zug um bis zu 12 Punkte. Schulden und der Verlust von Geschützen oder Lagern belasten die Stimmung.
+
+Beide Burgen beeinflussen den Weltmarkt in ihrer Partie. Die Preise bleiben jeweils drei volle Runden fest. Käufe und Verbrauch erhöhen die Nachfrage. Bauarbeiten und Waffenkäufe beeinflussen zusätzlich verwandte Warengruppen. Wenig gefragte Waren werden billiger. Alte Preisbewegungen wirken abgeschwächt nach. Die Preisgrenzen liegen bei 72 und 158 % des Grundpreises, vor persönlichen Rabatten. Der Pfeil zeigt die Richtung seit der letzten Preisänderung und die Prozentzahl die Abweichung vom Grundpreis.
+
+Ein direkter Treffer auf den König entscheidet die Partie. Auch wirtschaftlich kann eine Burg zu Beginn ihres Zuges verlieren.
+
+- Die Schulden erreichen mindestens 60 Gold.
+- Es bleiben höchstens 50 Einwohner.
+- Vier eigene Züge in Folge ist kein Schuss finanzierbar. Dabei werden vorhandene Geschütze, Pulver und Kugeln sowie die günstigsten bezahlbaren Ersatzkäufe berücksichtigt.
+
+### Schießen und Karten
+
+Feldkanone, Mörser und Langrohr unterscheiden sich bei Winkelbereich, Geschwindigkeit und Wirkung. Vollkugeln öffnen kleine Löcher, Sprengkugeln beschädigen benachbarte Steine, Brandkugeln brennen nach. Brecher durchschlagen bis zu zwei Steine. Das Zerstören der Windfahne verbirgt die Windangabe. Pulver und Munition haben getrennte Trefferzonen und explodieren abhängig vom Vorrat.
+
+Der Nordfjord ist offen. Das Sonnental hat einen mittleren Höhenzug. Glutgrat, Zwillingspass, Feuerkessel und Frostzahn erfordern steile Schüsse über hohe Gipfel. Die Flugbahn ist vor dem Abschuss unsichtbar. Bei hohen Würfen folgt die Kamera der Kugel. In den Einstellungen lassen sich Kamerabewegungen und Partikel mit der reduzierten Animation ausschalten.
 
 Die Simulation rechnet mit festen Zeitschritten von 1/120 Sekunde und berücksichtigt Schwerkraft, geschwindigkeitsabhängigen Luftwiderstand, Wind, Höhe, Projektile und die Besonderheiten der sechs Karten. Die Ladung ist ein spielerisch abgestimmtes Energiemodell. Das Modell bildet keine reale Verbrennung oder Materialfestigkeit ab.
 
@@ -39,6 +65,7 @@ Keine Build-Schritte. Mit Python 3 im Projektordner `python3 -m http.server 3000
 
 - `js/world.js` enthält Gelände, Trefferzonen und Mauerpläne.
 - `js/game.js` berechnet Ballistik, Zugregeln, Handel und CPU.
+- `js/economy.js`, `js/market.js` und `js/budget.js` regeln Bevölkerung, Weltmarkt und Haushaltsvorschau.
 - `js/art.js`, `js/scene.js` und `js/effects.js` zeichnen und vertonen die Partie.
 - `js/main.js` und `js/ui.js` steuern Eingaben, Menüs und Animation.
 - `js/network.js` verwaltet Lobby, Nachrichten und Wiederverbindung.
@@ -48,6 +75,8 @@ Tests mit Node.js 20 oder höher über `npm test` starten. Für GitHub Pages den
 ## Eingebundene Ressourcen
 
 [Barlow](assets/barlow-OFL.txt) und [Jersey 10](assets/jersey-OFL.txt) stehen unter der SIL Open Font License. [MQTT.js 5.14.1](assets/mqtt-LICENSE.md) steht unter der MIT-Lizenz.
+
+Die drei Klangeffekte für Abschuss, Steintreffer und Lagerexplosion wurden mit Sound erzeugt und für die Wiedergabe im Browser abgemischt.
 
 ### Diese Veröffentlichung aktualisieren
 

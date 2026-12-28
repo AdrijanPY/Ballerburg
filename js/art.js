@@ -7,6 +7,9 @@ const colors = {
   's':'#ff9c58','v':'#4e2848','z':'#8b61ab'
 }
 export const sprites = {
+ people:['...####.........','..#yyyy#..###...','..#ttff#.#ggo#..','..#tfft#.#tff#..','...#ff#..#ttt#..','..#LttL#..###...','.#LLBBLL##RDD#..','#LLBBBBLL#RRRR#.','#LBBLLBBL#RRRR#.','#BBBBBBBB#FFFF#.','#DDBBBBDD#####..','.########.......'],
+ smile:['....####....','..##yyyy##..','.#yyyyyyyg#.','.#yyyyyyyg#.','#yy##yy##yg#','#yy##yy##yg#','#yyyyyyyyyg#','#yg#yyyy#gg#','.#gg####gg#.','.#yggggggg#.','..##oooo##..','....####....'],
+
  logo:[
  '..#.............#..',
  '.#g#....###....#g#.',

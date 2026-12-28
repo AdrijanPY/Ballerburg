@@ -1,11 +1,11 @@
 export const W=960,H=400
 export const maps=[
  {name:'Sonnental',title:'Waldgipfel · milder Wind',floor:[315,315],wind:3.2,peaks:[[497,139,.94]],sky:0},
- {name:'Glutgrat',title:'Hoher Grat · starke Böen',floor:[329,308],wind:-5.6,peaks:[[462,138,1.36]],sky:1,gust:1.8},
+ {name:'Glutgrat',title:'Hoher Grat · starke Böen',floor:[329,308],wind:-5.6,peaks:[[397,66,2.06],[498,153,1.32]],sky:1,gust:1.8},
  {name:'Nordfjord',title:'Offenes Wasser · Seitenwind',floor:[286,331],wind:7.1,peaks:[],sky:2},
- {name:'Zwillingspass',title:'Zwei Gipfel · Fallwinde im Pass',floor:[318,318],wind:4.8,peaks:[[365,181,1.5],[592,173,1.65]],sky:0,lift:-28},
- {name:'Feuerkessel',title:'Vulkan · heißer Aufwind',floor:[325,325],wind:-3.1,peaks:[[474,222,.81],[516,222,.81]],sky:1,lift:38},
- {name:'Frostzahn',title:'Steile Eiswand · heftige Böen',floor:[333,295],wind:-6.8,peaks:[[559,113,2.35],[389,258,1.4]],sky:2,gust:2.4}
+ {name:'Zwillingspass',title:'Zwei hohe Gipfel · Fallwind',floor:[318,318],wind:4.8,peaks:[[370,92,2.33],[590,86,2.35]],sky:0,lift:-28},
+ {name:'Feuerkessel',title:'Hoher Krater · Aufwind',floor:[325,325],wind:-3.1,peaks:[[413,76,1.78],[546,85,1.87]],sky:1,lift:38},
+ {name:'Frostzahn',title:'Hohe Eiswand · heftige Böen',floor:[333,295],wind:-6.8,peaks:[[568,38,2.49],[394,142,1.62]],sky:2,gust:2.4}
 ]
 export const mirror=(i,x)=>i?W-x:x
 export function random(seed){
@@ -41,5 +41,5 @@ export function fort(i,map){
    if(!room)blocks.push({x:x+4,y:cy,hp:1})
   }
  }
- return {i,ground,blocks,king:true,flag:true,ammo:[18,4,3,3],powder:165,money:450,stones:24}
+ return {i,ground,blocks,king:true,flag:true,ammo:[4,1,0,0],powder:46,money:100,stones:8}
 }

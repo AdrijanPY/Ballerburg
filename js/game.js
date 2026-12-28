@@ -1,15 +1,18 @@
+import {newMarket,quote,demand,recordPurchase,reprice,interval} from './market.js'
+import {income,limits,settle} from './economy.js'
+export {income} from './economy.js'
 import {maps,fort,layouts,flagX,mirror,W,surface,random} from './world.js'
 
 export const guns=[
- {name:'Feldkanone',cost:125,speed:1,range:[5,80],length:24,desc:'Ausgewogen, für fast jede Flugbahn.'},
- {name:'Mörser',cost:170,speed:1.04,range:[43,85],length:18,desc:'Steile Schüsse, 25 % größerer Explosionsradius.'},
- {name:'Langrohr',cost:215,speed:1.17,range:[5,57],length:30,desc:'17 % mehr Tempo, stärkere Durchschlagskraft.'}
+ {name:'Feldkanone',cost:80,speed:1,range:[5,80],length:24,desc:'Ausgewogen, für fast jede Flugbahn.'},
+ {name:'Mörser',cost:115,speed:1.04,range:[43,85],length:18,desc:'Steile Schüsse, 15 % größerer Explosionsradius.'},
+ {name:'Langrohr',cost:145,speed:1.17,range:[5,57],length:30,desc:'17 % mehr Tempo, stärkere Durchschlagskraft.'}
 ]
 export const balls=[
- {name:'Vollkugel',mass:1,power:1,radius:17,cost:32,qty:5,desc:'Günstige Eisenkugel mit hoher Wucht.',tint:'#c7d4e6'},
- {name:'Sprengkugel',mass:1.12,power:1.25,radius:31,cost:52,qty:2,desc:'Sprengt große Lücken und beschädigt Lager.',tint:'#ff7948'},
- {name:'Brandkugel',mass:.91,power:.8,radius:18,cost:45,qty:2,desc:'Brennt zwei Züge lang und kann Pulver entzünden.',tint:'#ffcb28'},
- {name:'Brecher',mass:1.26,power:1.6,radius:19,cost:66,qty:2,desc:'Durchbohrt bis zu drei Steinlagen vor dem Einschlag.',tint:'#64d0ff'}
+ {name:'Vollkugel',mass:1,power:.68,radius:11,cost:27,qty:3,desc:'Preiswert. Beschädigt eine kleine Stelle.',tint:'#c7d4e6'},
+ {name:'Sprengkugel',mass:1.12,power:.9,radius:18,cost:24,qty:1,desc:'Trifft mehrere Steine und schwächt Geschütze.',tint:'#ff7948'},
+ {name:'Brandkugel',mass:.91,power:.42,radius:10,cost:18,qty:1,desc:'Brennt zwei Züge lang und kann Pulver entzünden.',tint:'#ffcb28'},
+ {name:'Brecher',mass:1.26,power:.95,radius:9,cost:31,qty:1,desc:'Durchschlägt zwei Mauersteine und trifft dahinter.',tint:'#64d0ff'}
 ]
 export const kings=[
  {name:'Konrad',title:'Baumeister',plus:'Doppelt so viele Steine pro Zug',minus:'15 % weniger Steuern',hair:'#804227'},
@@ -27,34 +30,47 @@ export const integrity=p=>Math.min(100,Math.round(p.blocks.reduce((s,b)=>s+b.hp,
 export const gunKey=p=>'gun'+p.slot
 export const allowed=(id,a)=>clamp(a,...guns[id].range)
 const rnd=(s,salt=0)=>random((s.seed+s.turn*123457+salt)>>>0)
+// Default seed provides the map reference wind. Other seeds vary the opening
+// so the same first shot cannot be reused from the previous duel.
+function initialWind(map,seed){
+ const base=maps[map].wind
+ const variation=1-((seed-1)%101)/50
+ return Math.round((base<0?-1:1)*Math.abs(base)*variation*10)/10
+}
 export function newGame({map=0,royal=false,rulers=[0,1],seed=1}={}){
  const players=[0,1].map(i=>{
   const p=fort(i,map)
   p.ruler=royal?rulers[i]:-1
-  if(p.ruler===2)p.ammo=[15,0,0,0]
+  if(p.ruler===2)p.ammo=[5,0,0,0]
   return Object.assign(p,{startBlocks:p.blocks.length,slots:[0,1,2,0].map(type=>({type,hp:cap(p)})),slot:2,gun:cap(p),selected:2,
-   mood:80,tax:1,mine:0,mill:0,quarry:0,placed:0,angle:45,charge:9,ball:0,fires:[],last:null})
+   population:200,mood:75,tax:20,siege:0,festival:false,mine:0,mill:0,quarry:0,placed:0,angle:45,charge:9,ball:0,fires:[],last:null})
  })
- return {map,players,seed,active:0,royal,angle:45,turn:0,round:1,wind:maps[map].wind,winner:null}
-}
-export function income(p){
- let revenue=(36+p.mine*16)*[.74,1,1.46][p.tax]*(.4+p.mood*.0075)
- return {money:Math.round(revenue*(p.ruler===4?1.35:p.ruler===0?.85:1)),stones:1+p.quarry*3,
-  powder:Math.floor((4+p.mill*5)*(p.ruler===1?.75:1)),mood:clamp(p.mood+[9,1,-14][p.tax],10,100)-p.mood}
+ return {map,players,seed,market:newMarket(),active:0,royal,angle:45,turn:0,round:1,wind:initialWind(map,seed),winner:null,reason:null}
 }
 export function products(s,p){
- const rate=[1,.85,1.15,.95,1.1][(s.round-1)%5]
  const stock=[
-  ...balls.map((a,i)=>({id:'ball'+i,title:a.qty+' × '+a.name,cost:a.cost,ball:i})),
-  {id:'powder',title:'20 kg Pulver',cost:36},
-  {id:'stones',title:'12 Ziegel',cost:29},
-  ...guns.map((a,i)=>({id:'gun'+i,title:a.name,cost:p.selected===i&&p.gun?Math.ceil(a.cost*(cap(p)-p.gun)/cap(p)*.7):a.cost,gun:i})),
+  ...balls.map((a,i)=>({id:'ball'+i,title:a.qty+' × '+a.name,cost:a.cost,ball:i,qty:a.qty})),
+  {id:'powder',title:'20 kg Pulver',cost:39},
+  {id:'stones',title:'6 Ziegel',cost:24},
+  ...guns.map((a,i)=>({id:'gun'+i,title:a.name,cost:p.selected===i&&p.gun?Math.ceil(a.cost*(cap(p)-p.gun)/cap(p)*.7):a.cost,gun:i,repair:p.selected===i&&p.gun>0})),
   {id:'flag',title:'Windfahne',cost:p.flag?0:45},
-  {id:'mine',title:'Goldmine',cost:80+45*p.mine,bonus:'+16 Gold vor Steuern'},
-  {id:'mill',title:'Pulvermühle',cost:70+35*p.mill,bonus:'+5 kg Pulver'},
-  {id:'quarry',title:'Steinbruch',cost:48+32*p.quarry,bonus:'+3 Ziegel'}
+  {id:'mine',title:'Goldmine',cost:75+50*p.mine,bonus:'+13 Gold · 4 Unterhalt'},
+  {id:'mill',title:'Pulvermühle',cost:67+40*p.mill,bonus:'+5 kg · 3 Unterhalt'},
+  {id:'quarry',title:'Steinbruch',cost:52+35*p.quarry,bonus:'+2 Ziegel · 3 Unterhalt'},
+  {id:'festival',title:'Stadtfest',cost:32,bonus:'+12 Zufriedenheit · einmal je Zug'}
  ]
- return stock.map(item=>({...item,price:Math.round(item.cost*(item.bonus?1:rate)*(p.ruler===1?.8:1)),max:!!item.bonus&&p[item.id]===3}))
+ return stock.map(item=>({...item,...quote(s,item.id),price:Math.round(item.cost*quote(s,item.id).rate/100*(p.ruler===1?.8:1)),
+  max:item.id==='festival'?p.festival||p.mood===100:!!item.bonus&&p[item.id]===3}))
+}
+// Only count a blockade when even the cheapest immediate resupply is
+// unaffordable. A rich player who voluntarily saves ammunition is safe.
+export function supplyGap(s,p){
+ const offers=products(s,p)
+ let need=0
+ if(!p.slots.some(q=>q.hp))need+=Math.min(...offers.filter(q=>q.gun!==undefined).map(q=>q.price))
+ if(!p.ammo.some(Boolean))need+=Math.min(...offers.filter(q=>q.ball!==undefined).map(q=>q.price))
+ if(!p.powder)need+=offers.find(q=>q.id==='powder').price
+ return Math.max(0,need-Math.max(0,p.money))
 }
 function selectGun(p,i){
  p.slot=i;p.selected=p.slots[i].type;p.gun=p.slots[i].hp;p.angle=allowed(p.selected,p.angle)
@@ -67,14 +83,18 @@ export function sites(s,p){
 function buy(s,p,id){
  const a=products(s,p).find(q=>q.id===id)
  if(!a||!a.price||a.price>p.money||a.max)return false
+ recordPurchase(s,a)
  p.money-=a.price
  if(a.gun!==undefined){
   p.slots[p.slot]={hp:cap(p),type:a.gun}
   selectGun(p,p.slot)
- }else if(a.ball!==undefined)p.ammo[a.ball]+=balls[a.ball].qty
- else if(a.id==='flag')p.flag=true
+ }else if(a.ball!==undefined){
+  p.ammo[a.ball]+=balls[a.ball].qty
+  if(!p.ammo[p.ball])p.ball=a.ball
+ }else if(a.id==='flag')p.flag=true
+ else if(id==='festival'){p.festival=true;p.mood=Math.min(100,p.mood+12)}
  else if(a.bonus)p[id]++
- else p[id]+=id==='stones'?12:20
+ else p[id]+=id==='stones'?6:20
  return true
 }
 const dist=(x,y,px,py)=>Math.hypot(x-px,y-py)
@@ -82,7 +102,7 @@ export const center=(p,key,wind=0)=>[mirror(p.i,key==='flag'?flagX(p.i,wind):lay
 export function target(s,x,y){
  for(let p of s.players){
   const u=mirror(p.i,x)
-  if(u>273||y<p.ground-170)continue
+  if(u>273||y<p.ground-170||y<p.ground-114&&u>83)continue
   for(let [key,[cx,dy,w,h]] of Object.entries(layouts[p.i])){
    if((key.startsWith('gun')&&!p.slots[+key[3]].hp)||(key==='flag'&&!p.flag)||(key==='powder'&&!p.powder)||(key==='ammo'&&!p.ammo.some(Boolean)))continue
    if(Math.abs((key==='flag'?flagX(p.i,s.wind):cx)-u)<=w&&Math.abs(p.ground+dy-y)<=h)return {i:p.i,key}
@@ -94,14 +114,14 @@ export function target(s,x,y){
 }
 // Units: 4 world pixels per metre, fixed 1/120 second steps. Charge is a
 // game resource. Its energy increases with diminishing returns at high loads.
-export function flight(s,a,charge,ball,preview=false){
+export function flight(s,a,charge,ball){
  const p=s.players[s.active],g=guns[p.selected],ammo=balls[ball],dir=p.i?-1:1
  const rad=a*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
  let [x,y]=center(p,gunKey(p))
  x+=co*(g.length+4)*dir;y-=si*(g.length+4)
  const speed=49*g.speed*Math.sqrt(charge/(ammo.mass*(1+charge*.008)))
  let vx=speed*co*dir,vy=-speed*si
- const path=[],through=[],limit=preview?230:2000
+ const path=[],through=[],limit=2000
  const dt=1/120
  let hit=null
  for(let t=0;t<limit;t++){
@@ -117,8 +137,8 @@ export function flight(s,a,charge,ball,preview=false){
   const q=target(s,x,y)
   if(q){
    if(q.b&&through.includes(q.b))continue
-   if(q.b&&ball===3&&through.length<3){
-    through.push(q.b);vx*=.89;vy*=.89
+   if(q.b&&ball===3&&through.length<2){
+    through.push(q.b);vx*=.85;vy*=.85
    }else{hit=q;break}
   }
  }
@@ -131,24 +151,27 @@ export function problem(p,charge=p.charge,ball=p.ball){
  if(p.powder<burn(p,charge))return 'Zu wenig Pulver – Ladung senken oder nachkaufen'
  return ''
 }
-function blast(s,events,x,y,radius,power,direct=null,fire=false){
- events.push({x,y,radius,fire})
+function blast(s,events,x,y,radius,power,direct=null,fire=false,store=false){
+ events.push({x,y,radius,fire,store})
  const chain=[]
  for(let p of s.players){
   if(mirror(p.i,x)>276+radius)continue
   for(let b of p.blocks){
    const d=dist(x,y,mirror(p.i,b.x),b.y)
-   if(d<radius||b===direct?.b)b.hp=Math.max(0,b.hp-(b===direct?.b?1:power*1.65*(1-d/radius)))
+   if(d<radius||b===direct?.b){
+    const core=direct?.b===b||direct?.b&&radius>=18&&d<7
+    b.hp=Math.max(0,b.hp-(core?1:power*1.18*(1-d/radius)**1.25))
+   }
   }
   p.blocks=p.blocks.filter(b=>b.hp>.05)
   for(let key of Object.keys(layouts[p.i])){
    const [cx,cy]=center(p,key,s.wind),d=dist(x,y,cx,cy)
    const exact=direct?.i===p.i&&direct.key===key
    if(!exact&&d>radius)continue
-   const damage=exact?1:Math.max(0,1-d/radius)*power
-   if(key==='king'&&(exact||damage>.69)){
+   const damage=exact?clamp(power,.43,1.28):Math.max(0,1-d/radius)*power
+   if(key==='king'&&exact){
     p.king=false
-    if(s.winner===null)s.winner=1-p.i
+    if(s.winner===null){s.winner=1-p.i;s.reason='king'}
    }
    if(key==='flag'&&p.flag&&(exact||damage>.13)){
     p.flag=false;events.push({msg:'Windfahne zerstört!'})
@@ -156,39 +179,50 @@ function blast(s,events,x,y,radius,power,direct=null,fire=false){
    if(key.startsWith('gun')){
     const slot=p.slots[+key[3]]
     if(!slot.hp)continue
-    slot.hp=Math.max(0,slot.hp-Math.ceil(damage*115))
-    if(!slot.hp)events.push({msg:'Geschütz '+(+key[3]+1)+' zerstört!'})
+    slot.hp=Math.max(0,slot.hp-Math.ceil(damage*54))
+    if(!slot.hp){
+     demand(s,'guns',.8)
+     p.mood=Math.max(0,p.mood-3)
+     events.push({msg:'Geschütz '+(+key[3]+1)+' zerstört!'})
+    }else if(exact)events.push({msg:'Geschütz '+(+key[3]+1)+' · noch '+slot.hp+' TP'})
     p.gun=p.slots[p.slot].hp
    }
-   if(key==='powder'&&p.powder&&(exact||damage>.45||fire&&d<radius)){
-    chain.push([cx,cy,23+Math.min(28,Math.sqrt(p.powder)*2.7),1.55])
-    p.powder=0;events.push({msg:'Pulverkammer explodiert!'})
+   if(key==='powder'&&p.powder&&(exact||damage>.60||fire&&d<radius)){
+    chain.push([cx,cy,13+Math.min(12,Math.sqrt(p.powder)*1.4),1.05])
+    p.mood=Math.max(0,p.mood-5);p.powder=0;events.push({msg:'Pulverkammer explodiert!'})
    }
-   if(key==='ammo'&&p.ammo.some(Boolean)&&(exact||damage>.46)){
-    chain.push([cx,cy,24+Math.min(16,p.ammo.reduce((a,b)=>a+b)),1.35])
-    p.ammo.fill(0);events.push({msg:'Munitionslager explodiert!'})
+   if(key==='ammo'&&p.ammo.some(Boolean)&&(exact||damage>.6)){
+    chain.push([cx,cy,14+Math.min(9,p.ammo.reduce((a,b)=>a+b)),1.05])
+    p.mood=Math.max(0,p.mood-5);p.ammo.fill(0);events.push({msg:'Munitionslager explodiert!'})
    }
   }
  }
- for(let args of chain)blast(s,events,...args)
+ for(let args of chain)blast(s,events,...args,null,false,true)
 }
 function next(s,events){
  if(s.winner!==null)return
  s.turn++;s.active=1-s.active;s.round=Math.floor(s.turn/2)+1
  const p=s.players[s.active]
  if(s.turn>=2){
-  const change=income(p)
-  for(let id in change)p[id]+=change[id]
+  settle(p)
   for(const f of p.fires){
-   blast(s,events,f.x,f.y,19,.55,null,true)
+   blast(s,events,f.x,f.y,10,.28,null,true)
    f.ttl--
   }
   p.fires=p.fires.filter(f=>f.ttl)
  }
+ if(!s.active&&(s.round-1)%interval===0){
+  reprice(s)
+  events.push({msg:'Neue Marktpreise'})
+ }
+ p.siege=supplyGap(s,p)>0?p.siege+1:0
+ if(p.money<=-limits.credit)s.reason='debt'
+ else if(p.population<=limits.population)s.reason='population'
+ else if(p.siege>=limits.siege)s.reason='siege'
+ if(s.reason)s.winner=1-p.i
  p.placed=0
  if(!p.gun&&p.slots.some(q=>q.hp))selectGun(p,p.slots.findIndex(q=>q.hp))
  if(!p.ammo[p.ball])p.ball=Math.max(0,p.ammo.findIndex(Boolean))
- if(p.powder<burn(p,p.charge))p.charge=clamp(p.powder,1,20)
  if(!s.active)s.wind=Math.round((rnd(s)()-.5)*[114,190,223,138,120,193][s.map])/10
  s.angle=p.angle
 }
@@ -198,7 +232,7 @@ export function apply(s,a){
  let shot
  switch(a.type){
   case 'buy':if(!buy(s,p,a.id))return null;break
-  case 'tax':if(![0,1,2].includes(a.n))return null;p.tax=a.n;break
+  case 'tax':if(!Number.isInteger(a.n)||a.n<0||a.n>limits.maxTax)return null;p.tax=a.n;break
   case 'gun':if(!Number.isInteger(a.n)||!p.slots[a.n])return null;selectGun(p,a.n);break
   case 'ball':if(!Number.isInteger(a.n)||!p.ammo[a.n])return null;p.ball=a.n;break
   case 'place':{
@@ -208,28 +242,34 @@ export function apply(s,a){
    const b=p.blocks.find(b=>b.x===site.x&&b.y===site.y)
    if(b)b.hp=1
    else p.blocks.push(site)
+   demand(s,'stones',1);demand(s,'wood',.09)
    p.stones--;p.placed++;break
   }
-  case 'pass':p.money+=15;next(s,events);break
+  case 'pass':events.push({msg:names[p.i]+' setzt aus'});next(s,events);break
   case 'shoot':{
    if(!Number.isInteger(a.angle)||a.angle!==allowed(p.selected,a.angle)||
      !Number.isInteger(a.charge)||a.charge<1||a.charge>20||problem(p,a.charge))return null
    p.angle=a.angle;p.charge=a.charge
    shot=flight(s,p.angle,p.charge,p.ball)
+   shot.explosive=p.ball===1
    p.last={slot:p.slot,angle:p.angle,charge:p.charge,wind:s.wind,ball:p.ball}
+   demand(s,'powder',burn(p,p.charge))
+   demand(s,'ball'+p.ball,1)
+   demand(s,'guns',.12)
    p.powder-=burn(p,p.charge);p.ammo[p.ball]--
    const ammo=balls[p.ball],g=p.selected
    if(shot.through.length)for(let q of s.players)q.blocks=q.blocks.filter(b=>!shot.through.includes(b))
-   const power=ammo.power*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.18:1)
-   if(shot.x>=0&&shot.x<=W)blast(s,events,shot.x,shot.y,ammo.radius*(g===1?1.25:1),power,shot.hit,p.ball===2)
+   const power=ammo.power*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.08:1)
+   if(shot.x>=0&&shot.x<=W)blast(s,events,shot.x,shot.y,ammo.radius*(g===1?1.15:1),power,shot.hit,p.ball===2)
    if(p.ball===2&&shot.hit)s.players[shot.hit.i].fires.push({x:shot.x,y:shot.y,ttl:2})
-   if(!shot.hit)events.push({msg:'Daneben!'})
+   if(!shot.hit)events.push({msg:shot.x<0||shot.x>W?'Über die Burg hinaus!':'Gelände getroffen'})
+   else if(shot.hit.b&&!events.some(e=>e.msg))events.push({msg:'Mauer getroffen'})
    next(s,events);break
   }
   default:return null
  }
  s.angle=s.players[s.active].angle
- return {events,shot}
+ return {events,shot,passed:a.type==='pass'}
 }
 
 // CPU plans with the same simulator as the human player. It only estimates
@@ -239,40 +279,55 @@ export function bot(s,difficulty=1){
  const actions=[]
  const act=a=>{if(apply(s,a))actions.push(a)}
  const buy=id=>act({type:'buy',id})
- if(!p.flag)buy('flag')
+ const price=id=>products(s,p).find(a=>a.id===id).price
+ const tax=p.mood<58?15:p.siege||p.money<30&&p.mood>=69?27:p.population<180?16:23
+ if(p.tax!==tax)act({type:'tax',n:tax})
+ const pass=()=>actions.concat({type:'pass'})
  if(!p.slots.some(q=>q.hp))buy('gun0')
- if(p.powder<17)buy('powder')
- if(!p.ammo[3])buy('ball3')
- if(!p.ammo[1])buy('ball1')
+ if(!p.slots.some(q=>q.hp))return pass()
  if(!p.ammo.some(Boolean))buy('ball0')
- if(s.round===1)buy('mine')
- if(p.money>165&&p.mill<2)buy('mill')
- if(p.money>195&&p.slots.some(q=>!q.hp)){
+ if(p.powder<burn(p,13))buy('powder')
+ if(!p.ammo.some(Boolean)||p.powder<burn(p,7))return pass()
+ if(!p.flag&&p.money>=price('flag')+18)buy('flag')
+ if(p.mood<60&&p.money>=70)buy('festival')
+ // Keep a buffer for the next shot. Productive investments pay off over time.
+ const rounds=p.ammo.reduce((a,b)=>a+b)
+ const reserve=(p.powder<17?price('powder'):0)+(rounds<2?price('ball0'):0)+5
+ if(!p.mine&&p.money>=price('mine')+reserve)buy('mine')
+ else if(p.mill<2&&p.money>=price('mill')+Math.max(0,reserve-income(p).money))buy('mill')
+ else if(p.mine<2&&p.money>=price('mine')+reserve)buy('mine')
+ if(p.money>=price('gun0')+reserve&&p.slots.filter(q=>q.hp).length<3){
   act({type:'gun',n:p.slots.findIndex(q=>!q.hp)});buy('gun0')
  }
- const close=sites(s,p).filter(b=>b.x<265).sort((a,b)=>dist(a.x,a.y,94,p.ground)-dist(b.x,b.y,94,p.ground))
- for(const b of close.slice(0,2))act({type:'place',x:b.x,y:b.y})
- const pass=()=>actions.concat({type:'pass'})
- if(!p.slots.some(q=>q.hp)||!p.powder||!p.ammo.some(Boolean))return pass()
- const b=[3,1,3,0,2][Math.floor(rand()*5)]
+ if(p.stones&&s.round%2===0){
+  const close=sites(s,p).filter(b=>b.x<265&&dist(b.x,b.y,94,p.ground)<42)
+  close.sort((a,b)=>dist(a.x,a.y,94,p.ground)-dist(b.x,b.y,94,p.ground))
+  if(close.length)act({type:'place',x:close[0].x,y:close[0].y})
+ }
+ const specials=[1,2,3].sort((a,b)=>quote(s,'ball'+a).rate-quote(s,'ball'+b).rate)
+ const b=rand()<.58?(rand()<.55?3:specials[Math.floor(rand()*2)]):0
+ if(b&&!p.ammo[b]&&p.money>=price('ball'+b)+reserve+(p.mill?0:60))buy('ball'+b)
  act({type:'ball',n:p.ammo[b]?b:p.ammo.findIndex(Boolean)})
  const [tx,ty]=center(enemy,'king')
  let best=null,score=-Infinity
  const guess={...s,wind:p.flag?s.wind:0}
- const samples=[60,118,202][difficulty]
+ const maxCharge=Array.from({length:20},(_,i)=>20-i).find(n=>burn(p,n)<=p.powder)
+ const samples=[65,120,200][difficulty]+Math.min(80,Math.max(0,s.round-25)*3)
  for(let k=0;k<samples;k++){
   const j=k%4
   if(!p.slots[j].hp)continue
   selectGun(p,j)
-  const angle=allowed(p.selected,Math.floor(19+rand()*59))
-  const charge=Math.min(6+Math.floor(rand()*15),p.powder)
+  const high=![0,2].includes(s.map)
+  const angle=allowed(p.selected,Math.floor(high?37+rand()*36:19+rand()*58))
+  const charge=Math.min(6+Math.floor(rand()*15),maxCharge)
   const q=flight(guess,angle,charge,p.ball)
   if(!q.hit||q.hit.i!==enemy.i)continue
-  const pts=({king:999,powder:70,ammo:36,flag:15}[q.hit.key]||0)+(q.hit.key.startsWith('gun')?30:0)-dist(q.x,q.y,tx,ty)+rand()*30
+  const pts=({king:999,powder:55,ammo:36,flag:15}[q.hit.key]||0)+(q.hit.key.startsWith('gun')?30:0)-dist(q.x,q.y,tx,ty)-charge*(p.money<65?3:1)+rand()*20
   if(pts>score){best={j,angle,charge};score=pts}
  }
- if(!best)best={j:p.slots.findIndex(q=>q.hp),angle:42,charge:Math.min(13,p.powder)}
+ if(!best&&maxCharge<12)return pass()
+ if(!best)best={j:p.slots.findIndex(q=>q.hp),angle:45,charge:Math.min(13,maxCharge)}
  act({type:'gun',n:best.j})
- const error=[9,4,1][difficulty]*Math.max(.35,1-s.round*.045)
+ const error=[9,4,1][difficulty]*Math.max(.2,1-s.round*.045)
  return actions.concat({type:'shoot',angle:allowed(p.selected,Math.round(best.angle+(rand()-.5)*error)),charge:best.charge})
 }

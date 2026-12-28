@@ -1,22 +1,54 @@
-let sound
+let sound,master
+const samples={}
+for(const name of ['cannon','impactstone','magazine']){
+ const url=new URL('../assets/'+name+'.mp3',import.meta.url)
+ samples[name]=fetch(url).then(r=>r.arrayBuffer()).catch(()=>null)
+}
 export function wake(){
  if(!window.AudioContext)return
- if(!sound)sound=new AudioContext()
+ if(!sound){
+  sound=new AudioContext()
+  master=sound.createGain()
+  const limiter=sound.createDynamicsCompressor()
+  limiter.threshold.value=-6;limiter.ratio.value=6;limiter.knee.value=6
+  master.connect(limiter).connect(sound.destination)
+  for(const name in samples){
+   samples[name]=samples[name].then(bytes=>bytes&&sound.decodeAudioData(bytes)).catch(()=>null)
+  }
+ }
  if(sound.state==='suspended')sound.resume()
 }
-export function boom(vol){
+export function silence(muted){
+ if(master)master.gain.setTargetAtTime(muted?0:1,sound.currentTime,.015)
+}
+async function play(name,volume,rate,pan){
  if(!sound)return
- const n=sound.sampleRate*.72,buf=sound.createBuffer(1,n,sound.sampleRate),samples=buf.getChannelData(0)
- for(let i=0;i<n;i++)samples[i]=(Math.random()*2-1)*Math.exp(-6*i/n)
- const source=sound.createBufferSource(),filter=sound.createBiquadFilter(),gain=sound.createGain()
- source.buffer=buf
- filter.type='lowpass'
- filter.frequency.setValueAtTime(1400,sound.currentTime)
- filter.frequency.exponentialRampToValueAtTime(80,sound.currentTime+.5)
- gain.gain.value=vol
- source.connect(filter).connect(gain).connect(sound.destination)
+ const buffer=await samples[name]
+ if(!buffer)return
+ const source=sound.createBufferSource(),gain=sound.createGain()
+ source.buffer=buffer;source.playbackRate.value=rate
+ gain.gain.value=volume
+ source.connect(gain)
+ if(sound.createStereoPanner){
+  const stereo=sound.createStereoPanner()
+  stereo.pan.value=pan
+  gain.connect(stereo).connect(master)
+ }else gain.connect(master)
  source.start()
 }
+export function report(p){
+ const weight=p.charge/20
+ play('cannon',.69+.31*weight,[.93,.78,1.06][p.selected]-.06*weight,p.i?.32:-.32)
+}
+export function impact(result){
+ const hit=result.shot
+ if(!hit||!result.events.some(e=>e.radius))return
+ const pan=(hit.x/960-.5)*.8
+ play('impactstone',hit.hit?.72:.40,hit.hit?1:.82,pan)
+ if(result.events.some(e=>e.store))play('magazine',.88,.91,pan)
+ else if(hit.explosive)play('magazine',.46,1.19,pan)
+}
+export const durationFor=(length,reduced=false)=>Math.max(1100,Math.min(6300,length*(reduced?12:18)))
 export function emit(fx,x,y,size,cannon=false){
  fx.flashes??=[]
  fx.flashes.push({x,y,radius:size,life:.28})

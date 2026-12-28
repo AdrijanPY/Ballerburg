@@ -14,7 +14,8 @@ test('An unloaded or destroyed cannon cannot shoot, and invalid actions do not c
  p.gun=0;p.slots[p.slot].hp=0
  const fire={type:'shoot',angle:45,charge:9}
  assert.equal(apply(s,fire),null)
- action(s,'buy',{id:'gun2'})
+ assert.equal(apply(s,{type:'buy',id:'gun2'}),null)
+ action(s,'buy',{id:'gun0'})
  assert.equal(p.gun,100)
  p.powder=3
  assert.equal(apply(s,fire),null)
@@ -37,6 +38,7 @@ test('Flag and powder are separate targets and can be replenished',()=>{
  for(const [angle,charge,slot,ball,target] of [[40,20,0,0,'flag'],[47,14,2,3,'powder']]){
   const s=newGame(),enemy=s.players[1]
   action(s,'gun',{n:slot})
+  if(!s.players[0].ammo[ball])action(s,'buy',{id:'ball'+ball})
   action(s,'ball',{n:ball})
   const result=action(s,'shoot',{angle,charge})
   assert.equal(result.shot.hit.key,target)
@@ -80,11 +82,11 @@ test('Tax, upgrades, royal modifiers and building limits',()=>{
  assert.equal(buildLimit(p),12)
  assert.ok(products(s,p)[0].price>products(s,q)[0].price)
  const a=income(p)
- action(s,'buy',{id:'mine'});action(s,'tax',{n:2})
+ action(s,'buy',{id:'mine'});action(s,'tax',{n:40})
  assert.ok(income(p).money>a.money)
- assert.ok(income(p).mood<0)
+ assert.ok(income(p).mood<p.mood)
  action(s,'pass');action(s,'pass')
- assert.ok(p.mood<80)
+ assert.ok(p.mood<75)
  assert.equal(s.round,2)
  assert.equal(burn({ruler:3},12),9);assert.equal(cap({ruler:3}),75)
  assert.equal(integrity(q),100)
