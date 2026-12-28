@@ -53,7 +53,9 @@ Ein direkter Treffer auf den König entscheidet die Partie. Auch wirtschaftlich 
 
 ### Schießen und Karten
 
-Feldkanone, Mörser und Langrohr unterscheiden sich bei Winkelbereich, Geschwindigkeit und Wirkung. Vollkugeln öffnen kleine Löcher, Sprengkugeln beschädigen benachbarte Steine, Brandkugeln brennen nach. Brecher durchschlagen bis zu zwei Steine. Das Zerstören der Windfahne verbirgt die Windangabe. Pulver und Munition haben getrennte Trefferzonen und explodieren abhängig vom Vorrat.
+Feldkanone, Mörser und Langrohr unterscheiden sich bei Winkelbereich, Geschwindigkeit und Wirkung. Vollkugeln öffnen kleine Löcher, Sprengkugeln beschädigen benachbarte Steine, Brandkugeln brennen nach. Der **Brecher** durchschlägt in Schussrichtung bis zu fünf Mauersteine und zerstört ein Geschütz mit **einem direkten Treffer**. Alle drei Geschütztypen können ihn verschießen. Mit anderen Kugeln genügen zwei direkte Treffer auf dasselbe Geschütz, auch gemischt. Eine Reparatur stellt die volle Haltbarkeit wieder her. Streifschäden und Feuer wirken je nach Entfernung. Das Zerstören der Windfahne verbirgt die Windangabe. Pulver und Munition haben getrennte Trefferzonen und explodieren abhängig vom Vorrat.
+
+Zwischen den Burgen gibt der Fels leichter nach als Mauerwerk. Jeder Geländetreffer hinterlässt für den Rest der Partie einen Krater. Sprengkugeln reißen breite Löcher, Brecher graben sich in Schussrichtung in den Hang. Abgetrennte Felsspitzen brechen weg. Ein neuer Durchgang ist für beide Seiten nutzbar. Die Fundamente unter den Burgen bleiben stabil.
 
 Der Nordfjord ist offen. Das Sonnental hat einen mittleren Höhenzug. Glutgrat, Zwillingspass, Feuerkessel und Frostzahn erfordern steile Schüsse über hohe Gipfel. Die Flugbahn ist vor dem Abschuss unsichtbar. Bei hohen Würfen folgt die Kamera der Kugel. In den Einstellungen lassen sich Kamerabewegungen und Partikel mit der reduzierten Animation ausschalten.
 
@@ -63,7 +65,7 @@ Die Simulation rechnet mit festen Zeitschritten von 1/120 Sekunde und berücksic
 
 Keine Build-Schritte. Mit Python 3 im Projektordner `python3 -m http.server 3000` starten und [localhost öffnen](http://localhost:3000). Ein lokaler HTTP-Server lädt die ES-Module. Für Online-Partien außerhalb von localhost ist HTTPS erforderlich.
 
-- `js/world.js` enthält Gelände, Trefferzonen und Mauerpläne.
+- `js/world.js` enthält die Karten, Trefferzonen und Mauerpläne. `js/terrain.js` verwaltet das zerstörbare Gelände und die Kollisionen.
 - `js/game.js` berechnet Ballistik, Zugregeln, Handel und CPU.
 - `js/economy.js`, `js/market.js` und `js/budget.js` regeln Bevölkerung, Weltmarkt und Haushaltsvorschau.
 - `js/art.js`, `js/scene.js` und `js/effects.js` zeichnen und vertonen die Partie.

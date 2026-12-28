@@ -1,4 +1,5 @@
 import {W,H,random,mirror,surface,layouts,maps,height,flagX} from './world.js'
+import {ROCK,HOLE,solid} from './terrain.js'
 import {kings} from './game.js'
 import {sprite,team} from './art.js'
 let c,rand
@@ -139,7 +140,9 @@ function landscape(m){
  const canvas=document.createElement('canvas'),main=c
  canvas.width=720;canvas.height=300
  c=canvas.getContext('2d');backdrop(maps[m].sky)
- c=main;c.imageSmoothingEnabled=false;c.drawImage(canvas,0,0,W,H)
+ const rock=document.createElement('canvas'),trees=[]
+ rock.width=W;rock.height=H
+ c=rock.getContext('2d')
  const color=skies[maps[m].sky]
  const grad=m===0?gradient(140,H,['#86bc4e','#4c9556','#346755','#274d48','#2a323f']):gradient(60,H,[color[6],color[8],color[9],'#171d39'])
  // The contour is shared by the renderer and projectile collisions.
@@ -188,11 +191,17 @@ function landscape(m){
  }
  if(m===0)for(let k=0;k<3;k++)for(let x=298;x<672;x+=3+r(6)){
   const y=188+k*55+Math.abs(x-490)*.46+Math.sin(x/25)*17
-  if(y<312&&y>surface(m,x)+21)pine(x,y,8+r(20),['#407046','#275d4b','#204f47'][k],['#619445','#487a4c','#346745'][k])
+  if(y<312&&y>surface(m,x)+21){
+   const h=8+r(20)
+   trees.push([x,y,h,['#407046','#275d4b','#204f47'][k],['#619445','#487a4c','#346745'][k]])
+  }
  }
  if(m===0||m===3)for(let x=328;x<631;x+=3+r(13)){
   let y=surface(m,x)
-  if(y<375&&y>140)pine(x,y+1,5+r(23),'#1a4946','#33734e')
+  if(y<375&&y>140){
+   const h=5+r(23)
+   trees.push([x,y+1,h,'#1a4946','#33734e'])
+  }
  }
  for(let n=0;n<280;n++){
   let x=295+r(375),y=surface(m,x)+r(170)+13
@@ -201,6 +210,42 @@ function landscape(m){
   poly([x,y,x+d,y+d,x+d-6,y+d+3],n%4?'#ffffff09':'#0912333b')
  }
  for(let i=0;i<2;i++)cliff(i,m,false)
+ // Keep the expensive mountain textures and sky for the whole match.
+ // Recompose only on an impact, omitting trees that lost their roots.
+ const front=document.createElement('canvas')
+ front.width=W;front.height=H
+ return terrain=>{
+  c=front.getContext('2d')
+  c.clearRect(0,0,W,H)
+  c.drawImage(rock,0,0)
+  for(const tree of trees)if(solid(terrain,tree[0],tree[1]))pine(...tree)
+  if(terrain.includes(HOLE))craters(terrain,maps[m].sky)
+  c=main;c.imageSmoothingEnabled=false
+  c.drawImage(canvas,0,0,W,H);c.drawImage(front,0,0)
+ }
+}
+// Cut the actual collision mask out of the foreground and give the exposed
+// rock a dark inner face and a sunlit lip in the palette of each map.
+function craters(cells,sky){
+ const [dark,mid,light]=[
+  ['#322b3a','#804f3d','#d49158'],['#392139','#914840','#ffad61'],['#1d2548','#465484','#97d1eb']
+ ][sky]
+ for(let i=0;i<cells.length;i++){
+  if(!cells[i])continue
+  if(cells[i]===HOLE){
+   const from=i
+   while(cells[i+1]===HOLE)i++
+   c.clearRect(from%W,Math.floor(from/W),i-from+1,1)
+  }else if(cells[i]===ROCK){
+   for(let d=1;d<=4;d++){
+    const lit=cells[i-d*W]===HOLE||cells[i-d]===HOLE
+    if(!lit&&cells[i+d*W]!==HOLE&&cells[i+d]!==HOLE)continue
+    const x=i%W,y=Math.floor(i/W)
+    if(d<3+(x*3+y*7)%3)rect(x,y,1,1,d===1&&lit?light:d<=2?dark:mid)
+    break
+   }
+  }
+ }
 }
 function cliff(i,m,mid){
  c.save()
@@ -426,12 +471,17 @@ function castle(p,t,aim,recoil,active,wind){
  }
  c.restore()
 }
-let cache,mapId
+let cache,mapId,renderedTerrain,compose
 export function draw(ctx,state,t,fx={}){
  const {players,map,active,angle}=state
  if(!cache||mapId!==map){
   cache=document.createElement('canvas');cache.width=W;cache.height=H;mapId=map
-  c=cache.getContext('2d');landscape(map)
+  c=cache.getContext('2d');compose=landscape(map)
+  renderedTerrain=null
+ }
+ if(renderedTerrain!==state.terrain){
+  renderedTerrain=state.terrain
+  compose(renderedTerrain)
  }
  c=ctx;c.save()
  const rise=Math.round(fx.rise||0)
@@ -450,16 +500,16 @@ export function draw(ctx,state,t,fx={}){
  const streak=['#fffff67a','#ffceae65','#b8d1e849'][maps[map].sky]
  for(let j=0;j<8;j++){
   const x=(j*237+t*.005)%1100-70,y=87+(j*41)%78
-  if(y+3<surface(map,x+20)){rect(x,y,22+j*2,1,streak);rect(x+13,y+2,16,1,streak)}
+  if(!solid(state.terrain,x+20,y+3)){rect(x,y,22+j*2,1,streak);rect(x+13,y+2,16,1,streak)}
  }
  for(let j=0;j<15;j++){
   let x=360+(j*71+t*.009)%233,y=360+j*13%37
-  if(y<surface(map,x))rect(x,y,2+Math.round(2*Math.sin(t*.002+j)),1,'#fffee7b0')
+  if(!solid(state.terrain,x,y))rect(x,y,2+Math.round(2*Math.sin(t*.002+j)),1,'#fffee7b0')
  }
  for(let j=0;j<4;j++){
   let x=(450+t*.006+j*11)%1040-25,y=114+Math.floor(6*Math.sin(t*.001+j*.45))+j%3*4
   let v=Math.round(Math.cos(t*.009+j)*1.2)
-  if(y+1>=surface(map,x))continue
+  if(solid(state.terrain,x,y+1))continue
   rect(x-1,y,3,1,'#293859');rect(x-3,y-v,2,1,'#293859');rect(x+2,y-v,2,1,'#293859');rect(x,y+1,1,1,'#293859')
  }
  for(let i=0;i<2;i++)castle(players[i],t,i===active?angle:players[i].angle||36,fx.recoil&&i===active?fx.recoil:0,i===active,state.wind)

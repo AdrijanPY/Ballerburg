@@ -55,8 +55,8 @@ export function connect({host,code,options,server=0,status,start,onAction}){
   status('Verbunden',true)
  }
  async function open(){
-  key=await crypto.subtle.importKey('raw',await digest('Ballerburg/key/4/'+code),'AES-GCM',false,['encrypt','decrypt'])
-  topic='ballerburg/v4/'+hex(await digest('Ballerburg/room/4/'+code))+'/'
+  key=await crypto.subtle.importKey('raw',await digest('Ballerburg/key/5/'+code),'AES-GCM',false,['encrypt','decrypt'])
+  topic='ballerburg/v5/'+hex(await digest('Ballerburg/room/5/'+code))+'/'
   if(closed)return
   client=window.mqtt.connect(url[server],{connectTimeout:9500,reconnectPeriod:3000,keepalive:25,resubscribe:false,clean:true})
   client.on('message',receive)

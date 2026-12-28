@@ -96,7 +96,9 @@ function sync(){
 }
 function action(a,remote=false){
  if(anim||state.winner!==null||!remote&&!myTurn())return false
- const before=a.type==='shoot'?structuredClone(state):null
+ // Terrain is replaced on impact. Keep the old mask throughout the flight.
+ const {terrain,...rest}=state
+ const before=a.type==='shoot'?{...structuredClone(rest),terrain}:null
  const result=apply(state,a)
  if(!result)return false
  if(mode==='online'&&!remote)room.submit(a)
@@ -265,7 +267,8 @@ const pick=(id,fn)=>all('#'+id+' button').forEach(b=>b.onclick=()=>fn(+b.dataset
 function select(type){
  const p=user(),gun=type==='gun'
  const elements=gun?p.slots:balls
- panel(gun?'Geschütz wählen':'Munition wählen','<div class="list">'+elements.map((el,i)=>{
+ const hint=gun?'':'<p>Zwei Volltreffer zerstören ein Geschütz, auch mit verschiedenen Kugeln. Eine Reparatur setzt den Schaden zurück.</p>'
+ panel(gun?'Geschütz wählen':'Munition wählen',hint+'<div class="list">'+elements.map((el,i)=>{
   const a=gun?guns[el.type]:el
   const value=gun?percent(p,i)+' %':p.ammo[i]+' Stk.'
   return '<button data-n="'+i+'" class="row '+((gun?p.slot:p.ball)===i?'chosen':'')+'">'+
@@ -288,6 +291,7 @@ function market(tab=0){
   else if(a.bonus)desc=a.bonus+(a.id==='festival'?'':' · Stufe '+p[a.id]+'/3')
   else if(a.id==='flag')desc=p.flag?'Vorhanden':'Zerstört'
   else desc='Vorrat · '+(a.ball!==undefined?p.ammo[a.ball]:p[a.id]+(a.id==='powder'?' kg':''))
+  if(balls[a.ball]?.breaksGun)desc+=' · '+balls[a.ball].desc
   const pic=g?'cannon':a.id==='stones'||a.id==='quarry'?'brick':a.id==='powder'||a.id==='mill'?'powder':a.id==='flag'?'flag':a.id==='festival'?'smile':'coin'
   return '<div class="row">'+(a.ball!==undefined?'<img alt="" src="'+ammoPic(a.ball)+'">':img(pic,p.i))+'<span><b>'+a.title+'</b><small>'+desc+'</small></span>'+changeLabel(a)+'<button class="price" aria-label="'+a.title+' · '+(full?'nicht verfügbar':a.price+' Gold')+'" data-id="'+a.id+'" '+(a.price>p.money||full?'disabled':'')+'>'+(full?(a.id==='festival'&&p.festival?'Gefeiert':'Max.'):money(a.price))+'</button></div>'
  }).join('')
@@ -416,7 +420,9 @@ function settings(){
 on('#guide',()=>panel('Spielanleitung','<h3>Ziel</h3><p>Triff den König unten in der gegnerischen Burg. Die Prozentanzeige zeigt die Mauerstärke. Zerstörte Mauern allein entscheiden kein Duell.</p>'+
  '<h3>Feuer frei</h3><p>Tippe ein Geschütz an oder wähle es unten. Stelle Winkel und Ladung mit den Reglern ein oder ziehe im Tal. Beobachte deinen Schuss und korrigiere anhand des Windes. Steile Schüsse überwinden hohe Berge, bleiben aber länger im Wind. Ein Klick auf Feuer beendet deinen Zug.</p>'+
  '<p>Die Pfeiltasten ändern Winkel und Ladung, die Leertaste feuert. Auf dem Handy siehst du im Querformat mehr Details.</p>'+
- '<h3>Taktik</h3><p>Triff die Windfahne, um die Windanzeige auszuschalten. Pulver und Munition explodieren getrennt. Brecher dringen durch Mauern, Brandkugeln brennen nach. Unter Bauen kannst du gelb markierte Stellen mit Ziegeln schließen.</p>'+
+ '<h3>Geschütze und Mauern</h3><p>Zwei direkte Treffer zerstören jedes Geschütz, wenn es dazwischen niemand repariert. Die Kugelarten kannst du mischen. Der Brecher braucht nur einen Volltreffer und durchschlägt bis zu fünf Mauersteine. Unter Bauen kannst du gelbe Stellen mit Ziegeln schließen.</p>'+
+ '<h3>Gelände und Taktik</h3><p>Fels bricht leichter als Mauerwerk. Sprengkugeln reißen breite Krater, Brecher graben tiefe Löcher. Beide Seiten können die neuen Schussbahnen nutzen. Die Fundamente bleiben stehen.</p>'+
+ '<p>Triff die Windfahne, um die Windanzeige auszuschalten. Pulver und Munition explodieren getrennt. Brandkugeln brennen nach.</p>'+
  '<h3>Steuern und Nachschub</h3><p>Tippe auf die Einwohner oder öffne Markt → Wirtschaft. Ziehe am Steuerregler. Die Bilanz zeigt den nächsten Zug, die Vorschau den langfristigen Effekt. Unter 60 % Zufriedenheit wandern Einwohner ab. Dann sinken Steuereinnahmen und Produktion.</p>'+
  '<p>Alle drei Runden ändern sich die Weltmarktpreise nach Käufen und Verbrauch beider Seiten. Ein günstiger Vorrat hilft, birgt aber bei einem Lagertreffer mehr Risiko. Beim Aussetzen läuft dein Haushalt weiter.</p>'+
  '<h3>Wirtschaftliche Niederlage</h3><p>Bei 60 Gold Schulden oder höchstens 50 Einwohnern verlierst du. Ebenso, wenn du vier eigene Züge in Folge weder schießen noch die fehlende Ausrüstung bezahlen kannst. Die Prüfung erfolgt zu Zugbeginn.</p>'+

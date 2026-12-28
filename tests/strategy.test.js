@@ -135,7 +135,7 @@ test('Flat volleys are blocked on four high maps. Each side has a viable steep s
   }
  }
 })
-test('Direct cannon hits leave the cannon repairable. Fresh walls only lose a few stones',()=>{
+test('A standard hit is repairable. The Brecher has a higher limit for wall penetration',()=>{
  const s=newGame(),enemy=s.players[1]
  const r=play(s,'shoot',{angle:45,charge:9})
  assert.equal(r.shot.hit.key,'gun2')
@@ -148,7 +148,7 @@ test('Direct cannon hits leave the cannon repairable. Fresh walls only lose a fe
    if(ball>1)play(state,'buy',{id:'ball'+ball})
    play(state,'ball',{n:ball})
    const result=play(state,'shoot',{angle,charge:14}),other=state.players[1]
-   if(!result.events.some(e=>e.store))assert.ok(other.startBlocks-other.blocks.length<=4)
+   if(!result.events.some(e=>e.store))assert.ok(other.startBlocks-other.blocks.length<=(ball===3?5:4))
   }
  }
 })
