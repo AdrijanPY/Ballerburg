@@ -466,8 +466,23 @@ function castle(p,t,aim,recoil,active,wind){
   rect(x+5,y+2,7,10,rock[1])
  }
  }
- for(let f of p.fires){
-  for(let a=0;a<10;a++)oval(mirror(i,f.x)-7+r(16),f.y-r(8),2,4+Math.round(Math.sin(t*.014+a)*3),a%2?'#ff621a':'#ffcd48')
+ for(const f of p.fires){
+  const x=mirror(i,f.x),y=f.y,lean=Math.max(-6,Math.min(6,wind))*(i?-1:1)
+  for(let j=0;j<5;j++){
+   const age=(t*.00062+j*.2)%1
+   c.globalAlpha=(1-age)*.54
+   oval(Math.round(x+lean*age*2+Math.sin(j+age*4)*4),Math.round(y-12-30*age),4+j%3,5+j%2,'#362f46')
+  }
+  c.globalAlpha=1
+  for(let j=-2;j<=2;j++){
+   const h=18-Math.abs(j)*4+Math.round(Math.sin(t*.012+j*4)*4)
+   const a=x+4*j,wave=lean+Math.sin(t*.009+j)*2
+   poly([a-5,y+2,a-4,y-h*.48,a+wave,y-h,a+5,y-4,a+3,y+3],'#ed4315')
+   poly([a-3,y+1,a+wave*.55,y-h*.72,a+3,y+1],'#ff9c14')
+   rect(a-1,y-4,3,6,'#fff678')
+   const spark=(t*.001+j+2+j*.2)%1
+   rect(a+wave*spark,y-7-20*spark,2,2,'#ffbe27')
+  }
  }
  c.restore()
 }
@@ -528,7 +543,10 @@ export function draw(ctx,state,t,fx={}){
  if(fx.ball){
   const {x,y}=fx.ball
   if(y+rise<0)poly([x,2,x-6,10,x+6,10],'#ffdf7c')
-  else{oval(x,y,6,6,'#ffdaa897');oval(x,y,5,5,'#171a24');oval(x-1,y-1,3,3,'#52576b');rect(x-3,y-3,2,2,'#fff')}
+  else if(fx.ball.fire){
+   oval(x,y,9,9,'#ff701966');oval(x,y,6,6,'#fa481a')
+   oval(x,y,4,4,'#ffbd1d');oval(x-1,y-1,2,2,'#fff39c')
+  }else{oval(x,y,6,6,'#ffdaa897');oval(x,y,5,5,'#171a24');oval(x-1,y-1,3,3,'#52576b');rect(x-3,y-3,2,2,'#fff')}
  }
  c.restore()
 }

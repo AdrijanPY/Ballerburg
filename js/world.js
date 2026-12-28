@@ -41,5 +41,5 @@ export function fort(i,map){
    if(!room)blocks.push({x:x+4,y:cy,hp:1})
   }
  }
- return {i,ground,blocks,king:true,flag:true,ammo:[4,1,0,0],powder:46,money:100,stones:8}
+ return {i,ground,blocks,king:true}
 }

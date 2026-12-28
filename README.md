@@ -6,12 +6,24 @@ Ein eigenständiges rundenbasiertes Burgduell in 2D. Das Spiel läuft als statis
 
 ## Erste Partie
 
-1. Oben auf **Classic · Gegen CPU** tippen und Gegner, Karte und Spielmodus wählen. Ohne Umstellung beginnt die erste Partie direkt im Sonnental.
+1. Im Startmenü Gegner, Karte und Spielmodus wählen. **Spiel starten** beginnt mit den gewählten Regeln. Über die Schaltfläche oben in der Mitte öffnest du das Menü erneut.
 2. Eine der vier Kanonen antippen und die Munition wählen. Winkel und Pulver entweder mit den Reglern einstellen oder im Tal ziehen. Mit **Feuer!** endet der Zug.
 3. Beobachte, wie weit der Wind die Kugel trägt, und korrigiere beim nächsten Schuss. Ziel ist der gegnerische König unten in der Burg. Der Prozentwert misst die Mauerstärke.
 4. Unter **Markt** lassen sich Geschütze austauschen, beschädigte Waffen reparieren, Vorräte auffüllen und Windfahnen ersetzen. Unter **Bauen** setzt ein Tipp auf ein gelbes Feld einen Ziegel. Mit **Zug aussetzen** sparst du Pulver und Munition. Steuern und Unterhalt laufen weiter.
 
 Auf dem Handy lassen sich im Hochformat die beiden Burgen vergrößern. Das Querformat zeigt die ganze Karte. Am Computer ändern die Pfeiltasten Winkel und Ladung, die Leertaste feuert.
+
+## Eigene Partien
+
+Öffne vor dem Start **Spielregeln anpassen**. Wähle eine Vorlage und ändere Zahlen per Regler oder Eingabefeld. Mit **Übernehmen** kehrst du zum Startmenü zurück. Die letzte individuelle Vorlage bleibt unter **Meine** im selben Browser verfügbar, sofern der lokale Speicher aktiviert ist. **Standardwerte** setzt die Auswahl zurück.
+
+- **Bedächtig** startet mit weniger Vorräten, stabileren Mauern und Geschützen, die drei direkte Treffer benötigen.
+- **Standard** startet mit 225 Gold und zwei Volltreffern pro Geschütz. Ein Brecher genügt.
+- **Schnell** bietet reichlich Vorräte, größere Durchbrüche und Geschütze, die bei einem Volltreffer ausfallen.
+
+Das Flugtempo bleibt in allen Vorlagen gleich. Die Regeln gelten für beide Seiten und stehen für CPU, lokales Duell und Online-Partien zur Verfügung. Unter **Einstellungen → Spielregeln** lassen sich die Werte der laufenden Partie nachlesen. Online legt der Host sie beim Erstellen der Lobby fest.
+
+Die zehn Kategorien umfassen Startwerte, Bewaffnung, Zerstörung, Kugeln und Feuer, Wind und Flugphysik, Bevölkerung, Wirtschaft, Weltmarkt, Baupreise und Siegbedingungen. Anpassungen der Einwohnerzahl berücksichtigen automatisch die Bevölkerungsgrenze und die Schwelle zur Aufgabe. Einige extreme Kombinationen können absichtlich sehr schwere oder unentscheidbare Partien ergeben.
 
 ## Online zu zweit
 
@@ -25,9 +37,9 @@ GitHub Pages stellt die Dateien bereit. Für die Online-Partie übertragen öffe
 - Die Dienste sind kostenlos und ohne Verfügbarkeitsgarantie. Einzelne Netze sperren die WebSocket-Ports. Die Browser bestätigen nummerierte Spielaktionen und übertragen fehlende Nachrichten nach kurzen Unterbrechungen erneut. Beide Tabs geöffnet lassen. Neuladen oder Schließen beendet die Sitzung. Es gibt keinen dauerhaften Spielstand auf einem Server.
 - CPU und lokaler Zweispielermodus nutzen keine Broker. Schriften und Bibliotheken sind im Projekt enthalten.
 
-## Regeln und Simulation
+## Standardregeln und Simulation
 
-In Classic starten beide Burgen mit je 100 Gold, 46 kg Pulver, vier Vollkugeln, einer Sprengkugel und acht Ziegeln. Im Königsduell haben Konrad, Aurelia, Ragnar, Elara und Baldur je einen Vorteil und einen Nachteil. Ragnar tauscht die Sprengkugel gegen eine weitere Vollkugel.
+In Classic starten beide Burgen mit je 225 Gold, 200 Einwohnern, 75 % Zufriedenheit, 46 kg Pulver, vier Vollkugeln, einer Sprengkugel und acht Ziegeln. Im Königsduell haben Konrad, Aurelia, Ragnar, Elara und Baldur je einen Vorteil und einen Nachteil. Ragnar tauscht die Sprengkugel gegen eine weitere Vollkugel.
 
 ### Wirtschaft und Sieg
 
@@ -41,7 +53,7 @@ Die Burg kostet 22 Gold je eigenem Zug. Ab deinem zweiten Zug werden Steuern, Er
 | Pulvermühle | 5 kg Pulver | 3 Gold |
 | Steinbruch | 2 Ziegel | 3 Gold |
 
-Unter 200 Einwohnern sinkt die Produktion. Ohne Pulvermühle gibt es kein kostenloses Pulver. Ein Stadtfest hebt die Zufriedenheit einmal pro Zug um bis zu 12 Punkte. Schulden und der Verlust von Geschützen oder Lagern belasten die Stimmung.
+Eine Goldmine erwirtschaftet bei voller Belegschaft nach Unterhalt 9 Gold pro Stufe und eigenem Zug. Unter 200 Einwohnern sinkt die Produktion. Ohne Pulvermühle gibt es kein kostenloses Pulver. Ein Stadtfest hebt die Zufriedenheit einmal pro Zug um bis zu 12 Punkte. Schulden und der Verlust von Geschützen oder Lagern belasten die Stimmung.
 
 Beide Burgen beeinflussen den Weltmarkt in ihrer Partie. Die Preise bleiben jeweils drei volle Runden fest. Käufe und Verbrauch erhöhen die Nachfrage. Bauarbeiten und Waffenkäufe beeinflussen zusätzlich verwandte Warengruppen. Wenig gefragte Waren werden billiger. Alte Preisbewegungen wirken abgeschwächt nach. Die Preisgrenzen liegen bei 72 und 158 % des Grundpreises, vor persönlichen Rabatten. Der Pfeil zeigt die Richtung seit der letzten Preisänderung und die Prozentzahl die Abweichung vom Grundpreis.
 
@@ -49,11 +61,13 @@ Ein direkter Treffer auf den König entscheidet die Partie. Auch wirtschaftlich 
 
 - Die Schulden erreichen mindestens 60 Gold.
 - Es bleiben höchstens 50 Einwohner.
-- Vier eigene Züge in Folge ist kein Schuss finanzierbar. Dabei werden vorhandene Geschütze, Pulver und Kugeln sowie die günstigsten bezahlbaren Ersatzkäufe berücksichtigt.
+- Zu Beginn von vier eigenen Zügen in Folge ist kein Schuss finanzierbar. Die Warnung zeigt das fehlende Gold und den Countdown. Vor der Niederlage erscheint **Letzte Chance**. Freiwilliges Aussetzen zählt nur dann, wenn tatsächlich kein Schuss bezahlbar ist. Dabei werden vorhandene Geschütze, Pulver und Kugeln sowie die günstigsten bezahlbaren Ersatzkäufe berücksichtigt.
 
 ### Schießen und Karten
 
 Feldkanone, Mörser und Langrohr unterscheiden sich bei Winkelbereich, Geschwindigkeit und Wirkung. Vollkugeln öffnen kleine Löcher, Sprengkugeln beschädigen benachbarte Steine, Brandkugeln brennen nach. Der **Brecher** durchschlägt in Schussrichtung bis zu fünf Mauersteine und zerstört ein Geschütz mit **einem direkten Treffer**. Alle drei Geschütztypen können ihn verschießen. Mit anderen Kugeln genügen zwei direkte Treffer auf dasselbe Geschütz, auch gemischt. Eine Reparatur stellt die volle Haltbarkeit wieder her. Streifschäden und Feuer wirken je nach Entfernung. Das Zerstören der Windfahne verbirgt die Windangabe. Pulver und Munition haben getrennte Trefferzonen und explodieren abhängig vom Vorrat.
+
+Eine **Brandkugel** legt bei einem Burgtreffer einen Brand. Am Ende jedes Zugs der betroffenen Burg nehmen Mauern und Geschütze in der Nähe Schaden. Das Feuer kann Lager entzünden und wandert mit dem Wind auf benachbarte Steine. Maximal zwei Stellen brennen gleichzeitig. Solange es brennt, verliert die Burg pro eigenem Zug zwei Punkte Zufriedenheit. Nach drei eigenen Zügen erlischt der Brand. **Löschen** kostet zwei Ziegel pro Brand und beendet den Zug nicht.
 
 Zwischen den Burgen gibt der Fels leichter nach als Mauerwerk. Jeder Geländetreffer hinterlässt für den Rest der Partie einen Krater. Sprengkugeln reißen breite Löcher, Brecher graben sich in Schussrichtung in den Hang. Abgetrennte Felsspitzen brechen weg. Ein neuer Durchgang ist für beide Seiten nutzbar. Die Fundamente unter den Burgen bleiben stabil.
 
@@ -66,6 +80,7 @@ Die Simulation rechnet mit festen Zeitschritten von 1/120 Sekunde und berücksic
 Keine Build-Schritte. Mit Python 3 im Projektordner `python3 -m http.server 3000` starten und [localhost öffnen](http://localhost:3000). Ein lokaler HTTP-Server lädt die ES-Module. Für Online-Partien außerhalb von localhost ist HTTPS erforderlich.
 
 - `js/world.js` enthält die Karten, Trefferzonen und Mauerpläne. `js/terrain.js` verwaltet das zerstörbare Gelände und die Kollisionen.
+- `js/rules.js` definiert Vorgaben, Grenzen und Vorlagen für alle Spielmodi. `js/custom.js` zeigt die Optionen und Kartenvorschauen an.
 - `js/game.js` berechnet Ballistik, Zugregeln, Handel und CPU.
 - `js/economy.js`, `js/market.js` und `js/budget.js` regeln Bevölkerung, Weltmarkt und Haushaltsvorschau.
 - `js/art.js`, `js/scene.js` und `js/effects.js` zeichnen und vertonen die Partie.

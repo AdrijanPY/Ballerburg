@@ -1,11 +1,12 @@
 // Publish only encrypted, ephemeral packets. No broker registration, saved
 // messages or personal details. Both peers replay the same numbered inputs.
+import {validRules} from './rules.js'
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const generate=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>alphabet[b%32]).join('')
 const encode=v=>new TextEncoder().encode(v)
 const digest=v=>crypto.subtle.digest('SHA-256',encode(v))
 const hex=bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('')
-const valid=cfg=>cfg&&typeof cfg.royal==='boolean'&&Number.isInteger(cfg.seed)&&Number.isInteger(cfg.map)&&cfg.map>=0&&cfg.map<6&&Array.isArray(cfg.rulers)&&cfg.rulers.length===2&&cfg.rulers.every(n=>Number.isInteger(n)&&n>=0&&n<5)
+const valid=cfg=>cfg&&validRules(cfg.rules)&&typeof cfg.royal==='boolean'&&Number.isInteger(cfg.seed)&&Number.isInteger(cfg.map)&&cfg.map>=0&&cfg.map<6&&Array.isArray(cfg.rulers)&&cfg.rulers.length===2&&cfg.rulers.every(n=>Number.isInteger(n)&&n>=0&&n<5)
 const url=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']
 export function connect({host,code,options,server=0,status,start,onAction}){
  const id=generate()+generate(),local=host?0:1
@@ -55,8 +56,8 @@ export function connect({host,code,options,server=0,status,start,onAction}){
   status('Verbunden',true)
  }
  async function open(){
-  key=await crypto.subtle.importKey('raw',await digest('Ballerburg/key/5/'+code),'AES-GCM',false,['encrypt','decrypt'])
-  topic='ballerburg/v5/'+hex(await digest('Ballerburg/room/5/'+code))+'/'
+  key=await crypto.subtle.importKey('raw',await digest('Ballerburg/key/6/'+code),'AES-GCM',false,['encrypt','decrypt'])
+  topic='ballerburg/v6/'+hex(await digest('Ballerburg/room/6/'+code))+'/'
   if(closed)return
   client=window.mqtt.connect(url[server],{connectTimeout:9500,reconnectPeriod:3000,keepalive:25,resubscribe:false,clean:true})
   client.on('message',receive)

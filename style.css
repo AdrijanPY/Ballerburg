@@ -328,3 +328,105 @@ details p{font-size:.88em}
  .resources>span{gap:.25em}
  #economy{padding:0 .4em}
 }
+
+/* Match setup */
+dialog:has(#kinds){width:min(640px,94vw)}
+dialog:has(#kinds)>section{padding-block:14px 0}
+dialog:has(#kinds) .heading{padding-block:11px}
+dialog:has(#kinds) h2 img{height:34px}
+dialog:has(#kinds) h3{margin:14px 0 7px}
+dialog:has(#kinds) .actions:last-child{position:sticky;bottom:0;background:var(--bg);padding:14px 0 18px;margin:0}
+#start{flex:1;font-size:1.05em}
+.maps button{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-width:0;padding:6px;text-align:left;overflow:hidden}
+.maps img{width:76px;border-radius:5px}
+.maps small{margin-top:2px;font-size:.78em;font-weight:500;line-height:1.16}
+.ruleLink{display:flex;width:100%;text-align:left;margin-top:15px;padding:10px 14px;gap:13px;border-color:#597398;background:linear-gradient(110deg,#263b59,#1d2a41)}
+.ruleLink>img{width:34px}
+.ruleLink span{flex:1}
+.ruleLink small{display:block;font-size:.8em;margin-top:2px;color:#bfcee6}
+.ruleLink em{font:700 .78em Barlow;color:var(--gold);padding:4px 8px;border-radius:5px;background:#141e30}
+.ruleLink svg{color:#ffcd62}
+dialog:has(.editor){width:min(810px,95vw);overflow:hidden}
+dialog:has(.editor)>section{padding:0}
+dialog:has(.editor) .heading{padding-block:10px}
+.editor{display:flex;flex-direction:column;height:min(695px,calc(92dvh - 72px))}
+#presets{padding:14px 18px;border-bottom:1px solid #35435b}
+.editorBody{display:grid;flex:1;min-height:0;grid-template-columns:201px 1fr}
+.ruleNav{padding:9px;background:#192337;border-right:1px solid #394961;overflow:auto;scrollbar-width:thin}
+.ruleNav button{width:100%;min-height:43px;padding:8px;font-size:.91em;justify-content:start;font-weight:600;box-shadow:none;margin-bottom:3px}
+.ruleNav button:not(.chosen){background:none;border-color:transparent}
+.ruleNav button:not(.chosen):hover{background:#26334b}
+.ruleNav button.changed::after{content:"";background:#ffcb54;width:6px;height:6px;border-radius:50%;margin-left:auto}
+.ruleNav img{width:23px;height:23px}
+.ruleList{overflow-y:auto;scrollbar-width:thin;padding:18px 20px;min-height:0;min-width:0;overscroll-behavior:contain}
+.ruleList p{font-size:.86em;margin:5px 0 11px}
+.ruleField{border-top:1px solid #2d3b52;display:grid;grid-template-columns:minmax(138px,1fr) 36% 74px;align-items:center;gap:14px;padding-block:6px;min-height:52px}
+.ruleField label{display:block;height:auto;margin:0;letter-spacing:normal;text-transform:none;color:#eef4fc;font-size:.93em;line-height:1.2;cursor:pointer}
+.ruleField.changed label,.ruleField.changed strong{color:var(--gold)}
+.ruleField small{display:block;margin-top:3px;font-size:.8em;color:#a5b9d7}
+.ruleField input[type=range]{width:100%;height:36px;background:linear-gradient(90deg,#ffbe3b var(--value),#435575 0) center/100% 7px no-repeat;box-shadow:none;touch-action:pan-y}
+.ruleField input[type=number],.editor select{border:1px solid #526686;border-radius:7px;color:#fff3cd;background:#0f192c;font:600 16px Barlow;min-width:0;min-height:38px;cursor:pointer;padding:5px;width:100%}
+.ruleField input[type=number]{text-align:center;cursor:text;user-select:text;appearance:textfield}
+.ruleField input[type=number]::-webkit-inner-spin-button{appearance:none}
+.ruleField select{grid-column:2/-1;padding-inline:10px}
+#ruleSection{display:none}
+.editorActions{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #34425a;padding:14px 20px 18px;background:#1a2539}
+#takeRules{min-width:145px;margin-left:auto}
+.readonly .ruleField{grid-template-columns:1fr auto;min-height:47px}
+#alerts{position:absolute;z-index:4;bottom:3%;left:50%;translate:-50% 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:95%;width:max-content}
+#alerts button{font-size:.88em;min-height:40px;padding:7px 13px;white-space:normal;background:#49262af7;border-color:#ff9f58;color:#ffdfae;box-shadow:0 3px 6px #14172a69}
+#alerts .urgent{background:#831e2f;border-color:#ffae93;color:white}
+#alerts img{height:1.1em}
+main.firing #alerts{display:none}
+#alerts:not(:empty)+#toast{bottom:20%}
+@media(max-width:680px){
+ .editor{height:calc(92dvh - 71px)}
+ .editorBody{display:flex;flex-direction:column}
+ .ruleNav,.ruleList h3{display:none}
+ .ruleList{padding:4px 14px;flex:1}
+ #ruleSection{display:block;width:calc(100% - 28px);margin:10px 14px 2px;padding:7px;background:#23334c;color:var(--gold);font-weight:700}
+ .ruleField{grid-template-columns:1fr 29% 61px;gap:10px}
+ .ruleField select{padding:4px}
+ .ruleField input[type=range]::-webkit-slider-thumb{width:19px;height:25px}
+ #presets{padding:10px 12px;gap:5px}
+ #presets button{font-size:.91em}
+ .editorActions{padding:10px 12px 14px}
+ #takeRules{min-width:0}
+ .editorActions button{padding-inline:10px}
+}
+@media(max-width:540px){
+ .editor{height:calc(96dvh - 66px)}
+ .ruleLink{padding:9px 10px;gap:8px}
+ .ruleLink>img{display:none}
+ .ruleLink em{padding:3px 5px}
+ .maps button{gap:7px;min-height:55px}
+ .maps img{width:31%;height:42px;object-fit:cover}
+ .maps small{font-size:.72em}
+ .maps span{font-size:.93em}
+ dialog:has(#kinds) h2 img{height:28px}
+ dialog:has(#kinds) h3{margin-top:12px}
+ #alerts button{font-size:12px;padding:4px 9px;min-height:34px}
+ #alerts:not(:empty)+#toast{bottom:37%;font-size:.78em}
+}
+@media(max-width:355px){
+ .maps img{width:27%;height:36px}
+ .maps button{gap:4px;padding:4px}
+ .maps span{font-size:.84em}
+ .ruleLink svg{display:none}
+ .ruleField{gap:6px;grid-template-columns:1fr 27% 55px}
+ #presets button{font-size:.78em}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .editor{height:calc(96dvh - 52px)}
+ dialog:has(.editor) .heading{padding:4px 14px}
+ .editorActions,#presets{padding-block:6px 10px}
+ .editorActions button,#presets button{min-height:34px}
+ .ruleList{padding-block:9px}
+ .ruleLink{padding:6px 10px}
+ dialog:has(#kinds) .heading{position:static}
+ dialog:has(#kinds) .actions:last-child{padding:8px 0 12px}
+}
+@media(min-width:541px) and (min-height:541px) and (max-height:759px){
+ dialog:has(#kinds) h3{margin-top:10px}
+ dialog:has(#kinds) .heading{padding-block:8px}
+}

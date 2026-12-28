@@ -9,7 +9,7 @@ function action(s,type,a={}){
  return result
 }
 test('An unloaded or destroyed cannon cannot shoot, and invalid actions do not change a turn',()=>{
- const s=newGame(),p=s.players[0]
+ const s=newGame({rules:{money:100}}),p=s.players[0]
  for(const a of [{type:'shoot',angle:-1,charge:8},{type:'shoot',angle:60,charge:9},{type:'buy',id:'__proto__'},{type:'place',x:20,y:90},{type:'gun',n:4},{type:'tax',n:-1}])assert.equal(apply(s,a),null)
  p.gun=0;p.slots[p.slot].hp=0
  const fire={type:'shoot',angle:45,charge:9}

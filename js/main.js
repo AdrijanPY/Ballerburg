@@ -1,11 +1,12 @@
-import {marketInfo,changeLabel,warning,budgetPanel,project} from './budget.js'
-import {limits} from './economy.js'
+import {marketInfo,changeLabel,warning,budgetPanel,project,supplyWarning} from './budget.js'
+import {defaults,presetName} from './rules.js'
+import {ruleSummary,editRules,thumbnail} from './custom.js'
 import {initUI,$,all,svg} from './ui.js'
 import {icon} from './art.js'
 import {W,H,layouts,maps,mirror} from './world.js'
 import {draw} from './scene.js'
 import {newGame,apply,bot,integrity,allowed,clamp,products,sites,target,center,gunKey,
- guns,balls,kings,cap,buildLimit,burn,problem,names} from './game.js'
+ guns,balls,kings,cap,buildLimit,burn,problem,names,ammoDetails,income} from './game.js'
 import {wake,report,impact,silence,durationFor,emit,step} from './effects.js'
 import {connect,generate} from './network.js'
 
@@ -13,7 +14,7 @@ initUI()
 const canvas=$('#scene'),ctx=canvas.getContext('2d'),dialog=$('dialog')
 canvas.width=W;canvas.height=H
 const makeSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
-let config={map:0,royal:false,rulers:[0,1],seed:makeSeed()},draft,mode='cpu',level=1,service=0
+let config={rules:defaults,map:0,royal:false,rulers:[0,1],seed:makeSeed()},draft,mode='cpu',level=1,service=0
 let state=newGame(config),room,pending,building=false,anim=null,autoAt=0,onlineReady=false
 let muted=false,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
 let fx={debris:[]},inbox=[],toastTimer,screen='',previous=0
@@ -48,6 +49,7 @@ function updateAim(){
  for(const [id,value] of [['angle',p.angle],['charge',p.charge]]){
   const el=$('#'+id)
   if(id==='angle')[el.min,el.max]=guns[p.selected].range
+  else el.max=state.rules.maxCharge
   el.value=value
   el.style.setProperty('--value',100*(value-el.min)/(el.max-el.min)+'%')
  }
@@ -59,9 +61,32 @@ function updateAim(){
  $('#fire').title=reason||'Schießen (Leertaste)'
  $('#fire span').textContent=building?'Fertig':reason?'Markt':'Feuer!'
 }
+function updateAlerts(p,turn){
+ const alert=$('#alerts')
+ const gap=turn?supplyWarning(state,p):''
+ alert.replaceChildren()
+ if(gap){
+  const notice=document.createElement('button')
+  notice.id='shortage'
+  notice.classList.toggle('urgent',p.siege===state.rules.siege-1)
+  notice.textContent=gap
+  notice.onclick=()=>market(2)
+  alert.append(notice)
+ }
+ if(turn&&p.fires.length){
+  const q=state.rules.quench,need=p.stones<q
+  const button=document.createElement('button')
+  button.id='quench'
+  const count=p.fires.length>1?p.fires.length+' Brände':'Brand'
+  const left=p.fires[0].ttl
+  button.innerHTML=count+' · '+left+(left===1?' Zug':' Züge')+' · '+(need?'Ziegel kaufen':'Löschen')+' '+img('brick')+q
+  button.onclick=()=>need?market():action({type:'quench'})
+  alert.append(button)
+ }
+}
 function sync(){
  const p=user(),turn=myTurn()
- $('#rule').textContent=state.royal?'Königsduell':'Classic'
+ $('#rule').textContent=(state.royal?'Königsduell':'Classic')+(presetName(state.rules)==='Standard'?'':' *')
  $('#opponent').textContent=({cpu:'Gegen CPU',local:'Lokal',online:'Online'})[mode]
  $('#round').textContent=state.round
  $('main').dataset.sky=maps[state.map].sky
@@ -90,7 +115,9 @@ function sync(){
  $('#build').innerHTML=img('hammer')+(building?'Fertig':'Bauen')
  for(const el of all('#controls button,#controls input,.tools button,#economy'))el.disabled=!turn||building&&!['build','fire'].includes(el.id)
  $('#fire i').innerHTML=svg(building?'close':'target')
+ if(!buildLimit(p))$('#build').disabled=true
  updateAim()
+ updateAlerts(p,turn&&!building)
  fx.sites=building?sites(state,p):[]
  if(mode==='cpu'&&state.active===1&&!anim)autoAt=performance.now()+1250
 }
@@ -125,8 +152,7 @@ function finish(result){
  for(const event of result.events)if(event.radius&&!reduced)emit(fx,event.x,event.y,event.radius)
  if(result.shot||result.passed){
   const who=playing()
-  if(who.siege&&state.winner===null)msg.push('Nachschub fehlt · '+who.siege+'/'+limits.siege)
-  else if(who.money<0&&state.winner===null)msg.push('Schulden · '+Math.abs(who.money)+' Gold')
+  if(who.money<0&&state.winner===null)msg.push('Schulden · '+Math.abs(who.money)+' Gold')
  }
  if(msg.length)toast(msg.join(' · '))
  sync()
@@ -158,7 +184,7 @@ function tick(t){
   else{
    const pos=clamp(progress,0,1)*(path.length-1),idx=Math.floor(pos),fraction=pos-idx
    const u=path[idx],v=path[idx+1]||u
-   fx.ball={x:u.x+(v.x-u.x)*fraction,y:u.y+(v.y-u.y)*fraction}
+   fx.ball={x:u.x+(v.x-u.x)*fraction,y:u.y+(v.y-u.y)*fraction,fire:before.players[before.active].ball===2}
    fx.recoil=reduced?0:Math.max(0,1-(t-start)/230)
   }
  }else if(mode==='cpu'&&state.active===1&&state.winner===null&&!dialog.open&&t>autoAt){
@@ -203,7 +229,7 @@ function drag(e){
  const p=user(),[x,y]=coords(e),[cx,cy]=center(p,gunKey(p))
  const dx=(x-cx)*(side()?-1:1)
  p.angle=allowed(p.selected,Math.round(Math.atan2(cy-y,dx)*180/Math.PI))
- p.charge=clamp(Math.round(Math.hypot(dx,y-cy)/20),1,20)
+ p.charge=clamp(Math.round(Math.hypot(dx,y-cy)/20),1,state.rules.maxCharge)
  updateAim()
 }
 canvas.onlostpointercapture=()=>{dragging=false}
@@ -258,8 +284,8 @@ function panel(title,html,type=''){
  if(!dialog.open)dialog.showModal()
  $('#close').onclick=close
 }
-dialog.addEventListener('cancel',e=>{e.preventDefault();close()})
-dialog.onclick=e=>{if(e.target===dialog&&screen!=='end')close()}
+dialog.addEventListener('cancel',e=>{e.preventDefault();$('#close').click()})
+dialog.onclick=e=>{if(e.target===dialog&&screen!=='end')$('#close').click()}
 function on(id,fn){const el=$(id);if(el)el.onclick=fn}
 const btn=(id,label,main=false)=>'<button id="'+id+'" class="'+(main?'primary':'')+'">'+label+'</button>'
 const choices=(id,labels,current)=>'<div class="choices" id="'+id+'">'+labels.map((text,i)=>'<button data-n="'+i+'" class="'+(current===i?'chosen':'')+'">'+text+'</button>').join('')+'</div>'
@@ -267,12 +293,13 @@ const pick=(id,fn)=>all('#'+id+' button').forEach(b=>b.onclick=()=>fn(+b.dataset
 function select(type){
  const p=user(),gun=type==='gun'
  const elements=gun?p.slots:balls
- const hint=gun?'':'<p>Zwei Volltreffer zerstören ein Geschütz, auch mit verschiedenen Kugeln. Eine Reparatur setzt den Schaden zurück.</p>'
+ const hits=state.rules.gunHits
+ const hint=gun?'':'<p>'+(hits===1?'Ein Volltreffer zerstört jedes Geschütz.':(hits===2?'Zwei':hits)+' Volltreffer zerstören ein Geschütz, auch mit verschiedenen Kugeln. Eine Reparatur setzt den Schaden zurück.')+'</p>'
  panel(gun?'Geschütz wählen':'Munition wählen',hint+'<div class="list">'+elements.map((el,i)=>{
   const a=gun?guns[el.type]:el
   const value=gun?percent(p,i)+' %':p.ammo[i]+' Stk.'
   return '<button data-n="'+i+'" class="row '+((gun?p.slot:p.ball)===i?'chosen':'')+'">'+
-   (gun?img('cannon'):'<img alt="" src="'+ammoPic(i)+'">')+'<span><b>'+(gun?(i+1)+' · ':'')+a.name+'</b><small>'+a.desc+(gun?' '+a.range.join('–')+'°':'')+'</small></span><strong>'+value+'</strong></button>'
+   (gun?img('cannon'):'<img alt="" src="'+ammoPic(i)+'">')+'<span><b>'+(gun?(i+1)+' · ':'')+a.name+'</b><small>'+(gun?a.desc+' '+a.range.join('–')+'°':ammoDetails(i,state.rules))+'</small></span><strong>'+value+'</strong></button>'
  }).join('')+'</div><div class="actions">'+btn('toMarket','Zum Markt')+'</div>')
  all('.row').forEach(b=>b.onclick=()=>{
   const n=+b.dataset.n
@@ -291,7 +318,11 @@ function market(tab=0){
   else if(a.bonus)desc=a.bonus+(a.id==='festival'?'':' · Stufe '+p[a.id]+'/3')
   else if(a.id==='flag')desc=p.flag?'Vorhanden':'Zerstört'
   else desc='Vorrat · '+(a.ball!==undefined?p.ammo[a.ball]:p[a.id]+(a.id==='powder'?' kg':''))
-  if(balls[a.ball]?.breaksGun)desc+=' · '+balls[a.ball].desc
+  if(a.ball===2||a.ball===3)desc+=' · '+ammoDetails(a.ball,state.rules)
+  if(a.id==='mine'&&!full){
+   const net=income({...p,mine:p.mine+1}).money-income(p).money
+   desc+=' · '+(net>0?'+':'')+net+' Gold netto pro Zug'
+  }
   const pic=g?'cannon':a.id==='stones'||a.id==='quarry'?'brick':a.id==='powder'||a.id==='mill'?'powder':a.id==='flag'?'flag':a.id==='festival'?'smile':'coin'
   return '<div class="row">'+(a.ball!==undefined?'<img alt="" src="'+ammoPic(a.ball)+'">':img(pic,p.i))+'<span><b>'+a.title+'</b><small>'+desc+'</small></span>'+changeLabel(a)+'<button class="price" aria-label="'+a.title+' · '+(full?'nicht verfügbar':a.price+' Gold')+'" data-id="'+a.id+'" '+(a.price>p.money||full?'disabled':'')+'>'+(full?(a.id==='festival'&&p.festival?'Gefeiert':'Max.'):money(a.price))+'</button></div>'
  }).join('')
@@ -310,9 +341,10 @@ function market(tab=0){
  pick('tabs',n=>market(n));pick('slots',n=>update({type:'gun',n}))
  if(tab===2){
   const slider=$('#tax')
+  slider.disabled=!state.rules.maxTax
   slider.oninput=()=>{
    $('#percentage').textContent=slider.value+' %'
-   slider.style.setProperty('--value',100*slider.value/limits.maxTax+'%')
+   slider.style.setProperty('--value',100*slider.value/Math.max(1,state.rules.maxTax)+'%')
    $('#projection').innerHTML=project(p,+slider.value)
   }
   slider.onchange=()=>{
@@ -334,14 +366,17 @@ function newMenu(){
 }
 function setup(){
  const net=draft.kind==='online',cpu=draft.kind==='cpu',local=draft.kind==='local'
- panel('Neues Spiel',choices('kinds',['Gegen CPU','Lokal','Online'],cpu?0:local?1:2)+
+ panel(img('logo')+'Neues Spiel',choices('kinds',['Gegen CPU','Lokal','Online'],cpu?0:local?1:2)+
   (net?'<div class="actions">'+btn('join','Mit Code beitreten')+'</div>':'')+
   '<h3>Spielmodus</h3>'+choices('rules',['Classic','Königsduell'],+draft.royal)+
   (draft.royal?royalty(0,local?'König · Spieler 1':'Dein König')+(net?'':royalty(1,cpu?'König · CPU':'König · Spieler 2')):'')+
-  '<h3>Karte</h3><div class="maps">'+maps.map((m,n)=>'<button data-map="'+n+'" class="'+(n===draft.map?'chosen':'')+'"><span>'+m.name+'</span><small>'+m.title+'</small></button>').join('')+'</div>'+
+  ruleSummary(draft.rules)+
+  '<h3>Karte</h3><div class="maps">'+maps.map((m,n)=>'<button data-map="'+n+'" class="'+(n===draft.map?'chosen':'')+'"><img src="'+thumbnail(n)+'" alt=""><span>'+m.name+'<small>'+m.title+'</small></span></button>').join('')+'</div>'+
   (cpu?'<h3>Schwierigkeit</h3>'+choices('level',['Leicht','Normal','Schwer'],draft.level):'')+
   (net?servers():'')+
   '<div class="actions">'+btn('start',net?'Lobby erstellen':'Spiel starten',true)+'</div>','setup')
+ dialog.scrollTop=0
+ on('#customize',()=>editRules(panel,draft.rules,setup,r=>{draft.rules=r;setup()}))
  const rerender=()=>{let y=dialog.scrollTop;setup();dialog.scrollTop=y}
  pick('kinds',n=>{draft.kind=['cpu','local','online'][n];rerender()})
  pick('rules',n=>{draft.royal=!!n;rerender()})
@@ -350,7 +385,7 @@ function setup(){
  all('[data-king]').forEach(b=>b.onclick=()=>{draft.rulers[+b.dataset.side]=+b.dataset.king;rerender()})
  all('[data-map]').forEach(b=>b.onclick=()=>{draft.map=+b.dataset.map;rerender()})
  on('#start',()=>{
-  const conf={map:draft.map,royal:draft.royal,rulers:draft.rulers,seed:makeSeed()}
+  const conf={rules:draft.rules,map:draft.map,royal:draft.royal,rulers:draft.rulers,seed:makeSeed()}
   net?lobby(true,generate(),conf):reset(draft.kind,conf,draft.level)
  })
  on('#join',join)
@@ -391,7 +426,7 @@ function lobby(host,code,options){
   start:cfg=>{
    if(link!==pending)return
    room?.close();room=link;pending=null;onlineReady=true
-   reset('online',cfg);toast('Verbunden · Du spielst '+names[side()])
+   reset('online',cfg);toast('Verbunden · '+presetName(cfg.rules)+' · Du spielst '+names[side()])
   },
   onAction:a=>{if(link===room)inbox.push(a)}
  })
@@ -402,31 +437,32 @@ function win(){
  const who=names[1-i]
  const reason={
   king:'Der König von '+who+' wurde getroffen.',
-  debt:who+' ist zahlungsunfähig. Die Schulden haben die Grenze von '+limits.credit+' Gold erreicht.',
+  debt:who+' ist zahlungsunfähig. Die Schulden haben die Grenze von '+state.rules.credit+' Gold erreicht.',
   population:who+' hat nur noch '+state.players[1-i].population+' Einwohner. Die Burg wurde aufgegeben.',
-  siege:who+' konnte vier Züge in Folge keinen Schuss mehr finanzieren und kapituliert.'
+  siege:who+' konnte '+state.rules.siege+' Züge in Folge keinen Schuss mehr finanzieren und kapituliert.'
  }[state.reason]
  panel((mode==='local'?names[i]+' siegt!':i===side()?'Sieg!':'Niederlage'),'<div class="lobby">'+img('shield',i)+'<h3>Runde '+state.round+'</h3><p>'+reason+'</p></div><div class="actions">'+btn('again','Neues Spiel',true)+'</div>','end')
  on('#again',newMenu)
 }
 function settings(){
  panel('Einstellungen','<h3>Animationen</h3>'+choices('motion',['Normal','Reduziert'],+reduced)+
- '<p>'+maps[state.map].name+' · '+maps[state.map].title+'</p>'+
+ '<p>'+maps[state.map].name+' · '+maps[state.map].title+'</p>'+ruleSummary(state.rules,false)+
  (room?'<p>Lobby '+room.code+' · '+(onlineReady?'Verbunden':'Wiederverbindung läuft')+'</p>':'')+
  '<div class="actions">'+btn('new','Neues Spiel')+btn('resume','Zurück',true)+'</div>')
  pick('motion',n=>{reduced=!!n;settings()})
+ on('#inspect',()=>editRules(panel,state.rules,settings))
  on('#new',newMenu);on('#resume',close)
 }
 on('#guide',()=>panel('Spielanleitung','<h3>Ziel</h3><p>Triff den König unten in der gegnerischen Burg. Die Prozentanzeige zeigt die Mauerstärke. Zerstörte Mauern allein entscheiden kein Duell.</p>'+
  '<h3>Feuer frei</h3><p>Tippe ein Geschütz an oder wähle es unten. Stelle Winkel und Ladung mit den Reglern ein oder ziehe im Tal. Beobachte deinen Schuss und korrigiere anhand des Windes. Steile Schüsse überwinden hohe Berge, bleiben aber länger im Wind. Ein Klick auf Feuer beendet deinen Zug.</p>'+
  '<p>Die Pfeiltasten ändern Winkel und Ladung, die Leertaste feuert. Auf dem Handy siehst du im Querformat mehr Details.</p>'+
- '<h3>Geschütze und Mauern</h3><p>Zwei direkte Treffer zerstören jedes Geschütz, wenn es dazwischen niemand repariert. Die Kugelarten kannst du mischen. Der Brecher braucht nur einen Volltreffer und durchschlägt bis zu fünf Mauersteine. Unter Bauen kannst du gelbe Stellen mit Ziegeln schließen.</p>'+
+ '<h3>Geschütze und Mauern</h3><p>Volltreffer pro Geschütz ohne Reparatur · '+state.rules.gunHits+'. Die Kugelarten kannst du mischen. '+ammoDetails(3,state.rules)+' Unter Bauen kannst du gelbe Stellen mit Ziegeln schließen.</p>'+
  '<h3>Gelände und Taktik</h3><p>Fels bricht leichter als Mauerwerk. Sprengkugeln reißen breite Krater, Brecher graben tiefe Löcher. Beide Seiten können die neuen Schussbahnen nutzen. Die Fundamente bleiben stehen.</p>'+
- '<p>Triff die Windfahne, um die Windanzeige auszuschalten. Pulver und Munition explodieren getrennt. Brandkugeln brennen nach.</p>'+
+ '<p>Triff die Windfahne, um die Windanzeige auszuschalten. Pulver und Munition explodieren getrennt.</p><h3>Brandkugeln</h3><p>'+ammoDetails(2,state.rules)+(state.rules.fireTurns?' Am Ende deines Zugs nimmt die Burg Brandschaden und verliert '+state.rules.fireMood+' Punkte Zufriedenheit. Lösche vorher einen Brand für '+state.rules.quench+' Ziegel. Es brennen höchstens zwei Stellen gleichzeitig.':'')+'</p>'+
  '<h3>Steuern und Nachschub</h3><p>Tippe auf die Einwohner oder öffne Markt → Wirtschaft. Ziehe am Steuerregler. Die Bilanz zeigt den nächsten Zug, die Vorschau den langfristigen Effekt. Unter 60 % Zufriedenheit wandern Einwohner ab. Dann sinken Steuereinnahmen und Produktion.</p>'+
- '<p>Alle drei Runden ändern sich die Weltmarktpreise nach Käufen und Verbrauch beider Seiten. Ein günstiger Vorrat hilft, birgt aber bei einem Lagertreffer mehr Risiko. Beim Aussetzen läuft dein Haushalt weiter.</p>'+
- '<h3>Wirtschaftliche Niederlage</h3><p>Bei 60 Gold Schulden oder höchstens 50 Einwohnern verlierst du. Ebenso, wenn du vier eigene Züge in Folge weder schießen noch die fehlende Ausrüstung bezahlen kannst. Die Prüfung erfolgt zu Zugbeginn.</p>'+
+ '<p>'+(state.rules.volatility?'Die Marktpreise reagieren alle '+state.rules.interval+' Runden auf Käufe und Verbrauch beider Seiten.':'Die Marktpreise sind fest.')+' Ein günstiger Vorrat hilft, birgt aber bei einem Lagertreffer mehr Risiko. Beim Aussetzen läuft dein Haushalt weiter.</p>'+
+ '<h3>Wirtschaftliche Niederlage</h3><p>'+(state.rules.economic?'Bei '+state.rules.credit+' Gold Schulden oder höchstens '+state.rules.minPop+' Einwohnern verlierst du. Ebenso, wenn du zu Beginn von '+state.rules.siege+' eigenen Zügen in Folge weder schießen noch den fehlenden Nachschub bezahlen kannst. Freiwilliges Aussetzen zählt nicht.':'In dieser Partie entscheidet allein der Königstreffer.')+'</p>'+
  '<h3>Online</h3><p>Öffnet oben das Spielmenü und wählt Online. Einer erstellt eine Lobby, der andere tritt mit dem Code beim gleichen Dienst bei. Lasst beide Tabs geöffnet.</p>'))
 on('#economy',()=>market(2));on('#settings',settings);on('#mode',newMenu);on('#market',()=>market())
 on('#gun',()=>select('gun'));on('#ammo',()=>select('ball'))
-sync();requestAnimationFrame(tick)
+sync();newMenu();requestAnimationFrame(tick)
