@@ -34,10 +34,11 @@ test('Projectile integrates altitude, drag, wind, mass and charge, checking moun
  assert.ok(flight(s,45,9,0).x<first.x)
 })
 test('Flag and powder are separate targets and can be replenished',()=>{
- for(const [angle,target] of [[40,'flag'],[28,'powder']]){
+ for(const [angle,charge,slot,ball,target] of [[40,20,0,0,'flag'],[47,14,2,3,'powder']]){
   const s=newGame(),enemy=s.players[1]
-  action(s,'gun',{n:0})
-  const result=action(s,'shoot',{angle,charge:20})
+  action(s,'gun',{n:slot})
+  action(s,'ball',{n:ball})
+  const result=action(s,'shoot',{angle,charge})
   assert.equal(result.shot.hit.key,target)
   assert.ok(!enemy[target])
   assert.ok(enemy.ammo[0])
@@ -91,7 +92,8 @@ test('Tax, upgrades, royal modifiers and building limits',()=>{
 test('Both clients resolve the same actions on every map',()=>{
  for(let map=0;map<maps.length;map++){
   const a=newGame({map}),b=newGame({map})
-  for(const input of [{type:'shoot',angle:45,charge:9},...bot(structuredClone((()=>{const tmp=newGame({map});action(tmp,'shoot',{angle:45,charge:9});return tmp})()),0)]){
+  for(const s of [a,b])action(s,'shoot',{angle:45,charge:9})
+  for(const input of bot(structuredClone(a),0)){
    assert.ok(apply(a,input))
    assert.ok(apply(b,JSON.parse(JSON.stringify(input))))
   }

@@ -19,15 +19,16 @@ export function surface(map,x){
  for(const [cx,cy,k] of maps[map].peaks)ridge=Math.min(ridge,cy+Math.abs(x-cx)*k+Math.sin(x*.28)*3+Math.sin(x*.09)*4)
  return Math.floor(Math.min(y+Math.floor((p-269)/14)*18+Math.max(0,Math.sin(p*.63)*4)+5,ridge))
 }
+export const flagX=(i,wind)=>48+(i?-1:1)*(wind<0?-13:13)
 const shared={king:[94,-15,8,11],powder:[49,-62,11,12],ammo:[142,-37,13,12],flag:[33,-154,18,10]}
 export const layouts=[
  {...shared,gun0:[85,-102,14,11],gun1:[126,-66,14,11],gun2:[168,-66,14,11],gun3:[238,-42,14,11]},
- {...shared,gun0:[82,-60,14,11],gun1:[126,-72,14,11],gun2:[166,-84,14,11],gun3:[235,-108,14,11]}
+ {...shared,gun0:[82,-96,14,11],gun1:[126,-66,14,11],gun2:[166,-66,14,11],gun3:[235,-54,14,11]}
 ]
 export function height(i,x){
  if(x<62)return 14
  if(!i)return x<110?15:x<190?9:x<214?12:5
- return x<110?8:x<150?10:x<190?12:x<214?14:16
+ return x<110?14:x<190?9:x<214?12:7
 }
 export function fort(i,map){
  const ground=maps[map].floor[i],blocks=[]

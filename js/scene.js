@@ -1,4 +1,4 @@
-import {W,H,random,mirror,surface,layouts,maps,height} from './world.js'
+import {W,H,random,mirror,surface,layouts,maps,height,flagX} from './world.js'
 import {kings} from './game.js'
 import {sprite,team} from './art.js'
 let c,rand
@@ -165,7 +165,7 @@ function landscape(m){
   rect(x,y,1,3+r(6),k)
   if(m===0||m===3){
    rect(x,y+1,1,3+r(4),'#579958')
-   
+
   }
  }
  if(m===0)for(let k=0;k<3;k++)for(let x=298;x<672;x+=3+r(6)){
@@ -249,15 +249,15 @@ function banner(x,y,w,l,colors){
  }
  if(w>=6)sprite(c,'crown',x-5,y+6)
 }
-function flag(x,y,base,colors,t){
+function flag(x,y,base,colors,t,dir){
  rect(x-1,y,2,base-y,trim[1]);rect(x,y,1,base-y,trim[5]);rect(x-1,y-2,3,3,'#ffca4e')
  for(let a=0;a<26;a++){
   const h=Math.max(2,11-Math.max(0,a-19))
   let p=y+2+Math.round(Math.sin(a*.23+t*.004)*a*.09)
   let k=Math.round(4+Math.sin(a*.34+t*.004))
-  rect(x-1-a,p,1,h,colors[1]);rect(x-1-a,p,1,h-2,colors[k]);rect(x-1-a,p,1,1,colors[6])
-  if(a>=6&&a<=14)rect(x-1-a,p+4,1,2,trim[6])
-  if(a===9||a===10)rect(x-1-a,p+1,1,8,trim[6])
+  rect(x+dir*(a+1),p,1,h,colors[1]);rect(x+dir*(a+1),p,1,h-2,colors[k]);rect(x+dir*(a+1),p,1,1,colors[6])
+  if(a>=6&&a<=14)rect(x+dir*(a+1),p+4,1,2,trim[6])
+  if(a===9||a===10)rect(x+dir*(a+1),p+1,1,8,trim[6])
  }
 }
 function roof(x,y,w,h,colors){
@@ -295,7 +295,7 @@ function tower(x,y,w,h,colors){
  }
  roof(x,y,w+4,w*2+7,colors)
 }
-function castle(p,t,aim,recoil,active){
+function castle(p,t,aim,recoil,active,wind){
  c.save()
  let {i,ground:g}=p
  if(i){c.translate(W,0);c.scale(-1,1)}
@@ -303,8 +303,11 @@ function castle(p,t,aim,recoil,active){
  rand=random(456)
  const parts=layouts[i]
  if(p.blocks.some(b=>b.x<62&&b.y<g-71))tower(48,g-101,14,34,col)
- if(p.flag)flag(48,g-162,g-132,col,t)
- 
+ if(p.flag){
+  if(!p.blocks.some(b=>b.x<62&&b.y<g-71))rect(47,g-132,2,132,trim[1])
+  flag(48,g-162,g-132,col,t*(.45+Math.abs(wind)*.14),Math.sign(flagX(i,wind)-48))
+ }
+
  for(let b of p.blocks){
   let {x,y}=b
   let k=x<42||[66,114,178,194,218].includes(x)?2:[74,186,226].includes(x)?3:4
@@ -318,7 +321,7 @@ function castle(p,t,aim,recoil,active){
   }
  }
  // Crenellations and the guards on each parapet.
- for(let [x,v] of (i?[[48,84],[202,84]]:[[48,84],[202,72]])){
+ for(let [x,v] of [[48,84],[202,72]]){
   if(!p.blocks.some(b=>Math.abs(b.x-x)<12&&b.y<g-v+7))continue
   rect(x-13,g-v,26,3,rock[0])
   for(let j=-1;j<=1;j++)block(x+9*j-4,g-v-5,4)
@@ -359,7 +362,7 @@ function castle(p,t,aim,recoil,active){
  for(let [x,v,w,l] of [[47,40,9,31],[201,63,9,35]]){
   if(intact(x,v-15))banner(x,g-v,w,l,col)
  }
- for(let [x,v] of [[76,38],[120,14],[235,15],[200,14],...(i?[[236,56],[162,51]]:[[86,65]])]){
+ for(let [x,v] of [[76,38],[120,14],[235,15],[200,14],[86,65]]){
   if(!intact(x,v))continue
   arch(x,g-v+6,5,14)
   rect(x-2,g-v-5,4,10,'#ffa136');rect(x-1,g-v-4,2,7,'#fff5a4')
@@ -399,7 +402,7 @@ function castle(p,t,aim,recoil,active){
   rect(x-15,y+9,29,3,trim[2]);rect(x-5,y+4,8,6,rock[0])
   rect(x+5,y+2,7,10,rock[1])
  }
- } 
+ }
  for(let f of p.fires){
   for(let a=0;a<10;a++)oval(mirror(i,f.x)-7+r(16),f.y-r(8),2,4+Math.round(Math.sin(t*.014+a)*3),a%2?'#ff621a':'#ffcd48')
  }
@@ -413,6 +416,12 @@ export function draw(ctx,state,t,fx={}){
   c=cache.getContext('2d');landscape(map)
  }
  c=ctx;c.drawImage(cache,0,0)
+ // Thin, drifting veils of cloud. The bright sun and mountains stay fixed.
+ const streak=['#fffff67a','#ffceae65','#b8d1e849'][maps[map].sky]
+ for(let j=0;j<8;j++){
+  const x=(j*237+t*.005)%1100-70,y=87+(j*41)%78
+  rect(x,y,22+j*2,1,streak);rect(x+13,y+2,16,1,streak)
+ }
  for(let j=0;j<15;j++){
   let x=360+(j*71+t*.009)%233,y=360+j*13%37
   if(y<surface(map,x))rect(x,y,2+Math.round(2*Math.sin(t*.002+j)),1,'#fffee7b0')
@@ -422,7 +431,7 @@ export function draw(ctx,state,t,fx={}){
   let v=Math.round(Math.cos(t*.009+j)*1.2)
   rect(x-1,y,3,1,'#293859');rect(x-3,y-v,2,1,'#293859');rect(x+2,y-v,2,1,'#293859');rect(x,y+1,1,1,'#293859')
  }
- for(let i=0;i<2;i++)castle(players[i],t,i===active?angle:players[i].angle||36,fx.recoil&&i===active?fx.recoil:0,i===active)
+ for(let i=0;i<2;i++)castle(players[i],t,i===active?angle:players[i].angle||36,fx.recoil&&i===active?fx.recoil:0,i===active,state.wind)
  const path=fx.preview||[]
  for(let j=0;j<path.length;j++){
   const {x,y}=path[j]
@@ -433,6 +442,13 @@ export function draw(ctx,state,t,fx={}){
  for(let b of fx.sites||[]){
    const x=mirror(active,b.x),y=b.y
    rect(x-4,y-3,8,6,'#17243dcc');rect(x-3,y-2,6,4,'#ffce57')
+ }
+ for(let a of fx.flashes||[]){
+  const radius=Math.ceil(a.radius*(1-a.life*3))
+  c.globalAlpha=a.life*3
+  oval(a.x,a.y,radius,radius,'#ff962e')
+  oval(a.x,a.y,Math.ceil(radius*.72),Math.ceil(radius*.72),'#fff4a9')
+  c.globalAlpha=1
  }
  for(let a of fx.debris||[])rect(a.x,a.y,a.w,a.w,a.k)
  if(fx.ball){

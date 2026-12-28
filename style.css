@@ -243,3 +243,10 @@ div.row{background:#1d2840}
  #controls input{width:1px}
  nav button{min-height:29px;min-width:29px}
 }
+main[data-sky="1"]{background:#433c9e}
+main[data-sky="2"]{background:#101840}
+@media(min-width:680px) and (max-aspect-ratio:1/1){
+ #toolbar{padding-block:11px}
+ #controls{padding-block:9px 16px;gap:9px}
+ header{padding-block:9px}
+}

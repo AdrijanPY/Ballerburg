@@ -62,6 +62,7 @@ function sync(){
  $('#rule').textContent=state.royal?'Königsduell':'Classic'
  $('#opponent').textContent=({cpu:'Gegen CPU',local:'Lokal',online:'Online'})[mode]
  $('#round').textContent=state.round
+ $('main').dataset.sky=maps[state.map].sky
  const wind=state.wind
  $('#wind').innerHTML=p.flag?svg('wind')+'<span>'+fmt(Math.abs(wind))+' m/s</span>'+svg(wind<0?'back':'arrow'):'<span>Fahne fehlt</span>'
  all('.score').forEach((el,i)=>{
@@ -192,7 +193,7 @@ canvas.onpointerdown=e=>{
   if(!p.gun)market(1)
   return
  }
- if(u>274){dragging=true;canvas.setPointerCapture(e.pointerId);drag(e)}
+ if(u>274&&u<686){dragging=true;canvas.setPointerCapture(e.pointerId);drag(e)}
 }
 function drag(e){
  const p=user(),[x,y]=coords(e),[cx,cy]=center(p,gunKey(p))
@@ -225,7 +226,7 @@ window.onkeydown=e=>{
  if(dialog.open)return
  if(e.key==='Escape'&&building)return build()
  if(!myTurn()||e.target.tagName==='BUTTON'||e.target.tagName==='INPUT'&&e.key.startsWith('Arrow'))return
- if(e.code==='Space'&&!e.repeat){e.preventDefault();fire()}
+ if(e.code==='Space'&&!e.repeat){e.preventDefault();if(!muted)wake();fire()}
  const delta={ArrowLeft:['angle',-1],ArrowRight:['angle',1],ArrowDown:['charge',-1],ArrowUp:['charge',1]}[e.key]
  if(delta){const el=$('#'+delta[0]);el.value=+el.value+delta[1];el.oninput()}
 }

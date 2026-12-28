@@ -1,4 +1,4 @@
-import {maps,fort,layouts,mirror,W,surface,random} from './world.js'
+import {maps,fort,layouts,flagX,mirror,W,surface,random} from './world.js'
 
 export const guns=[
  {name:'Feldkanone',cost:125,speed:1,range:[5,80],length:24,desc:'Ausgewogen, für fast jede Flugbahn.'},
@@ -78,14 +78,14 @@ function buy(s,p,id){
  return true
 }
 const dist=(x,y,px,py)=>Math.hypot(x-px,y-py)
-export const center=(p,key)=>[mirror(p.i,layouts[p.i][key][0]),p.ground+layouts[p.i][key][1]]
+export const center=(p,key,wind=0)=>[mirror(p.i,key==='flag'?flagX(p.i,wind):layouts[p.i][key][0]),p.ground+layouts[p.i][key][1]]
 export function target(s,x,y){
  for(let p of s.players){
   const u=mirror(p.i,x)
   if(u>273||y<p.ground-170)continue
   for(let [key,[cx,dy,w,h]] of Object.entries(layouts[p.i])){
    if((key.startsWith('gun')&&!p.slots[+key[3]].hp)||(key==='flag'&&!p.flag)||(key==='powder'&&!p.powder)||(key==='ammo'&&!p.ammo.some(Boolean)))continue
-   if(Math.abs(cx-u)<=w&&Math.abs(p.ground+dy-y)<=h)return {i:p.i,key}
+   if(Math.abs((key==='flag'?flagX(p.i,s.wind):cx)-u)<=w&&Math.abs(p.ground+dy-y)<=h)return {i:p.i,key}
   }
   const b=p.blocks.find(q=>Math.abs(u-q.x)<=4&&Math.abs(y-q.y)<=3)
   if(b)return {i:p.i,key:'wall',b}
@@ -142,7 +142,7 @@ function blast(s,events,x,y,radius,power,direct=null,fire=false){
   }
   p.blocks=p.blocks.filter(b=>b.hp>.05)
   for(let key of Object.keys(layouts[p.i])){
-   const [cx,cy]=center(p,key),d=dist(x,y,cx,cy)
+   const [cx,cy]=center(p,key,s.wind),d=dist(x,y,cx,cy)
    const exact=direct?.i===p.i&&direct.key===key
    if(!exact&&d>radius)continue
    const damage=exact?1:Math.max(0,1-d/radius)*power

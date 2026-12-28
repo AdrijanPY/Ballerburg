@@ -18,6 +18,8 @@ export function boom(vol){
  source.start()
 }
 export function emit(fx,x,y,size,cannon=false){
+ fx.flashes??=[]
+ fx.flashes.push({x,y,radius:size,life:.28})
  for(let j=0;j<size*2;j++){
   const a=Math.random()*Math.PI*2,v=Math.random()*size*4+20
   fx.debris.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-38,life:Math.random()*.54+.15,
@@ -25,6 +27,7 @@ export function emit(fx,x,y,size,cannon=false){
  }
 }
 export function step(fx,dt){
+ if(fx.flashes)fx.flashes=fx.flashes.filter(a=>(a.life-=dt)>0)
  for(const q of fx.debris){
   q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=dt*192;q.life-=dt
  }

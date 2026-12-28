@@ -48,3 +48,7 @@ Tests mit Node.js 20 oder höher über `npm test` starten. Für GitHub Pages den
 ## Eingebundene Ressourcen
 
 [Barlow](assets/barlow-OFL.txt) und [Jersey 10](assets/jersey-OFL.txt) stehen unter der SIL Open Font License. [MQTT.js 5.14.1](assets/mqtt-LICENSE.md) steht unter der MIT-Lizenz.
+
+### Diese Veröffentlichung aktualisieren
+
+In diesem Repository ist Pages für den Branch `gh-pages` aktiviert. Nach lokalen Tests die Änderungen auf `main` committen und mit `git push origin main main:gh-pages` beide Branches aktualisieren. Nur ein Push auf `main` löst hier keine Veröffentlichung aus.
