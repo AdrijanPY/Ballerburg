@@ -1,0 +1,395 @@
+import {initUI,$,all,svg} from './ui.js'
+import {icon} from './art.js'
+import {W,H,layouts,maps,mirror} from './world.js'
+import {draw} from './scene.js'
+import {newGame,flight,apply,bot,integrity,allowed,clamp,income,products,sites,target,center,gunKey,
+ guns,balls,kings,cap,buildLimit,burn,problem,names} from './game.js'
+import {wake,boom,emit,step} from './effects.js'
+import {connect,generate} from './network.js'
+
+initUI()
+const canvas=$('#scene'),ctx=canvas.getContext('2d'),dialog=$('dialog')
+canvas.width=W;canvas.height=H
+const makeSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
+let config={map:0,royal:false,rulers:[0,1],seed:makeSeed()},draft,mode='cpu',level=1,service=0
+let state=newGame(config),room,pending,building=false,anim=null,autoAt=0,onlineReady=false
+let muted=false,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,showArc=true
+let fx={debris:[]},inbox=[],toastTimer,screen='',previewKey='',previous=0
+const playing=()=>state.players[state.active]
+const side=()=>mode==='local'?state.active:mode==='online'?room?.local??0:0
+const user=()=>state.players[side()]
+const myTurn=()=>state.active===side()&&!anim&&state.winner===null&&(mode!=='online'||onlineReady)
+const fmt=v=>v.toFixed(1).replace('.',',')
+const img=(name,i=0,override)=>'<img alt="" src="'+icon(name,i,override)+'">'
+const money=n=>img('coin')+' '+n
+const ammoPic=i=>icon('ball',0,{a:balls[i].tint,b:i?balls[i].tint:'#8995ac'})
+const percent=(p,n)=>Math.round(p.slots[n].hp/cap(p)*100)
+function toast(msg){
+ clearTimeout(toastTimer)
+ $('#toast').textContent=msg
+ $('#toast').classList.toggle('on',!!msg)
+ if(msg)toastTimer=setTimeout(()=>toast(''),2400)
+}
+function view(n){
+ $('main').dataset.view=n
+ all('#views button').forEach((b,i)=>b.classList.toggle('chosen',i===n))
+}
+all('#views button').forEach((b,i)=>b.onclick=()=>view(i))
+function reset(kind,cfg,difficulty=level){
+ view(1);mode=kind;config=cfg;level=difficulty
+ state=newGame(cfg);anim=null;inbox=[];building=false;fx={debris:[]}
+ if(kind!=='online'){room?.close();room=null}
+ close();toast('');sync()
+}
+function updateAim(){
+ const p=user()
+ for(const [id,value] of [['angle',p.angle],['charge',p.charge]]){
+  const el=$('#'+id)
+  if(id==='angle')[el.min,el.max]=guns[p.selected].range
+  el.value=value
+  el.style.setProperty('--value',100*(value-el.min)/(el.max-el.min)+'%')
+ }
+ $('#degrees').textContent=p.angle+'°'
+ $('#kg').textContent=p.charge+' kg'
+ $('#charge').title='Verbrauch: '+burn(p,p.charge)+' kg'
+ state.angle=playing().angle
+ const reason=problem(p)
+ $('#fire').title=reason||'Schießen (Leertaste)'
+ $('#fire span').textContent=building?'Fertig':reason?'Markt':'Feuer!'
+}
+function sync(){
+ const p=user(),turn=myTurn()
+ $('#rule').textContent=state.royal?'Königsduell':'Classic'
+ $('#opponent').textContent=({cpu:'Gegen CPU',local:'Lokal',online:'Online'})[mode]
+ $('#round').textContent=state.round
+ const wind=state.wind
+ $('#wind').innerHTML=p.flag?svg('wind')+'<span>'+fmt(Math.abs(wind))+' m/s</span>'+svg(wind<0?'back':'arrow'):'<span>Fahne fehlt</span>'
+ all('.score').forEach((el,i)=>{
+  const q=state.players[i],hp=integrity(q)
+  el.querySelector('.health b').style.width=hp+'%'
+  el.querySelector('.health span').textContent=hp+'%'
+  el.querySelector('.name span').textContent=state.royal?kings[q.ruler].name:names[i]
+  el.querySelector('small').textContent=mode==='local'?'P'+(i+1):i===side()?'DU':mode==='cpu'?'CPU':'P'+(i+1)
+ })
+ $('#money').textContent=p.money;$('#supply').textContent=p.powder+' kg';$('#stones').textContent=p.stones
+ $('#turn img').src=icon('flag',state.active)
+ $('#turn span').textContent=building?'Bauen · '+(buildLimit(p)-p.placed):anim?'Im Flug':state.winner!==null?'Spielende':
+  mode==='online'&&!onlineReady?'Verbinde …':mode==='local'?'Spieler '+(state.active+1):turn?'Dein Zug':mode==='cpu'?'CPU am Zug':'Gegner am Zug'
+ $('#gun span').textContent=(p.slot+1)+' · '+guns[p.selected].name
+ $('#ammo span').textContent=balls[p.ball].name;$('#ammo em').textContent=p.ammo[p.ball]
+ $('#ammo img').src=ammoPic(p.ball)
+ $('#build').innerHTML=img('hammer')+(building?'Fertig':'Bauen')
+ for(const el of all('#controls button,#controls input,.tools button'))el.disabled=!turn||building&&!['build','fire'].includes(el.id)
+ $('#fire i').innerHTML=svg(building?'close':'target')
+ updateAim()
+ fx.sites=building?sites(state,p):[]
+ if(mode==='cpu'&&state.active===1&&!anim)autoAt=performance.now()+1250
+}
+function action(a,remote=false){
+ if(anim||state.winner!==null||!remote&&!myTurn())return false
+ const before=a.type==='shoot'?structuredClone(state):null
+ const result=apply(state,a)
+ if(!result)return false
+ if(mode==='online'&&!remote)room.submit(a)
+ if(result.shot){
+  view(1)
+  const p=before.players[before.active]
+  before.angle=a.angle;p.angle=a.angle
+  const {path}=result.shot
+  anim={before,result,start:performance.now(),duration:reduced?430:clamp(path.length*7,750,2600)}
+  if(!muted)boom(1.4)
+  if(!reduced)emit(fx,path[0].x,path[0].y,18,true)
+  $('#tip').hidden=true
+  all('#controls button,#controls input,.tools button').forEach(el=>el.disabled=true)
+  $('#turn span').textContent='Im Flug'
+ }else finish(result)
+ return true
+}
+function finish(result){
+ anim=null;fx.ball=null;fx.recoil=0
+ const msg=result.events.filter(e=>e.msg).map(e=>e.msg)
+ if(result.shot&&!muted)boom(result.events.length>1?1.6:1)
+ for(const event of result.events)if(event.radius&&!reduced)emit(fx,event.x,event.y,event.radius)
+ if(msg.length)toast(msg.join(' · '))
+ sync()
+ if(state.winner!==null)win()
+}
+function fire(){
+ if(!myTurn()||dialog.open)return
+ if(building)return build()
+ const p=user(),reason=problem(p)
+ if(reason){market(p.gun?0:1);return}
+ action({type:'shoot',angle:p.angle,charge:p.charge})
+}
+function build(){
+ if(!myTurn())return
+ building=!building
+ view(building?side()*2:1)
+ if(building){
+  if(!user().stones){building=false;return market()}
+  toast('Gelbe Felder antippen, um Ziegel zu setzen.')
+ }else toast('')
+ sync()
+}
+function tick(t){
+ const dt=Math.min(.05,(t-previous)/1000);previous=t
+ if(anim){
+  const {before,result,start,duration}=anim,progress=(t-start)/duration
+  const path=result.shot.path
+  if(progress>=1)finish(result)
+  else{
+   const ball=path[Math.max(0,Math.floor(progress*path.length))]
+   fx.ball=ball;fx.recoil=reduced?0:Math.max(0,1-progress*5)
+   if(!reduced)fx.debris.push({...ball,vx:0,vy:-18,life:.22,w:3,k:'#f8f1e0ae'})
+  }
+ }else if(mode==='cpu'&&state.active===1&&state.winner===null&&!dialog.open&&t>autoAt){
+  const actions=bot(structuredClone(state),level)
+  for(let a of actions)action(a,true)
+ }else if(mode==='online'&&inbox.length&&state.active!==side()&&state.winner===null){
+  action(inbox.shift(),true)
+ }
+ step(fx,dt)
+ const p=playing()
+ const key=[state.turn,state.seed,p.slot,p.angle,p.charge,p.ball,p.selected,p.placed,myTurn(),building,showArc].join(',')
+ if(key!==previewKey){
+  previewKey=key
+  fx.preview=[]
+  if(myTurn()&&!building&&showArc&&p.gun){
+   const path=flight(p.flag?state:{...state,wind:0},p.angle,p.charge,p.ball,true).path
+   let last=path[0]
+   for(const pt of path){
+    if(Math.hypot(pt.x-last.x,pt.y-last.y)>10){
+     fx.preview.push(pt);last=pt
+     if(fx.preview.length===17)break
+    }
+   }
+  }
+ }
+ draw(ctx,anim?.before||state,reduced?0:t,fx)
+ requestAnimationFrame(tick)
+}
+function place(x,y){
+ const p=user()
+ if(p.placed>=buildLimit(p)||!p.stones){build();toast('Keine Ziegel mehr für diesen Zug.');return}
+ const q=sites(state,p).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
+ if(!q||Math.hypot(q.x-x,q.y-y)>23)return
+ action({type:'place',x:q.x,y:q.y})
+ if(p.placed>=buildLimit(p)||!p.stones||!fx.sites.length)build()
+}
+function coords(e){
+ const rect=canvas.getBoundingClientRect()
+ return [(e.clientX-rect.left)*W/rect.width,(e.clientY-rect.top)*H/rect.height]
+}
+let dragging=false
+canvas.onpointerdown=e=>{
+ if(!myTurn())return
+ const [x,y]=coords(e),p=user()
+ if(building)return place(mirror(side(),x),y)
+ const u=mirror(side(),x)
+ const j=p.slots.findIndex((_,j)=>Math.hypot(u-layouts[p.i]['gun'+j][0],y-p.ground-layouts[p.i]['gun'+j][1])<23)
+ if(j!==-1){
+  action({type:'gun',n:j})
+  if(!p.gun)market(1)
+  return
+ }
+ if(u>274){dragging=true;canvas.setPointerCapture(e.pointerId);drag(e)}
+}
+function drag(e){
+ const p=user(),[x,y]=coords(e),[cx,cy]=center(p,gunKey(p))
+ const dx=(x-cx)*(side()?-1:1)
+ p.angle=allowed(p.selected,Math.round(Math.atan2(cy-y,dx)*180/Math.PI))
+ p.charge=clamp(Math.round(Math.hypot(dx,y-cy)/20),1,20)
+ updateAim()
+}
+canvas.onlostpointercapture=()=>{dragging=false}
+canvas.onpointerup=canvas.onpointercancel=()=>{dragging=false}
+canvas.onpointerleave=()=>$('#tip').hidden=true
+canvas.onpointermove=e=>{
+ const tip=$('#tip');tip.hidden=true
+ if(dragging&&myTurn())return drag(e)
+ if(anim||building||e.pointerType==='touch')return
+ const [x,y]=coords(e),hit=target(state,x,y)
+ if(!hit||hit.b)return
+ const p=state.players[hit.i],slot=p.slots[+hit.key[3]]
+ tip.textContent=slot?(+hit.key[3]+1)+' · '+guns[slot.type].name+' · '+slot.hp+' TP':({powder:'Pulverkammer',ammo:'Munitionslager',king:'König',flag:'Windfahne'})[hit.key]
+ tip.hidden=false;tip.style.left=clamp(e.clientX,105,innerWidth-105)+'px';tip.style.top=e.clientY-42+'px'
+}
+for(let slider of all('.slider')){
+ const el=slider.querySelector('input')
+ el.oninput=()=>{if(myTurn()){user()[el.id]=+el.value;updateAim()}}
+ slider.querySelectorAll('button').forEach((b,i)=>{
+  b.onclick=()=>{i?el.stepUp():el.stepDown();el.oninput()}
+ })
+}
+window.onkeydown=e=>{
+ if(dialog.open)return
+ if(e.key==='Escape'&&building)return build()
+ if(!myTurn()||e.target.tagName==='BUTTON'||e.target.tagName==='INPUT'&&e.key.startsWith('Arrow'))return
+ if(e.code==='Space'&&!e.repeat){e.preventDefault();fire()}
+ const delta={ArrowLeft:['angle',-1],ArrowRight:['angle',1],ArrowDown:['charge',-1],ArrowUp:['charge',1]}[e.key]
+ if(delta){const el=$('#'+delta[0]);el.value=+el.value+delta[1];el.oninput()}
+}
+document.addEventListener('pointerdown',()=>{if(!muted)wake()})
+$('#build').onclick=build
+$('#fire').onclick=fire
+$('#sound').onclick=()=>{
+ muted=!muted
+ if(!muted)wake()
+ $('#sound').innerHTML=svg(muted?'mute':'sound')
+ $('#sound').title=muted?'Ton einschalten':'Ton ausschalten';$('#sound').setAttribute('aria-label',$('#sound').title)
+}
+$('#fullscreen').onclick=async()=>{
+ try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}
+ catch{toast('Vollbild wird hier nicht unterstützt.')}
+}
+
+function close(){
+ pending?.close();pending=null
+ screen='';dialog.close()
+}
+function panel(title,html,type=''){
+ screen=type
+ dialog.innerHTML='<div class="heading"><h2>'+title+'</h2><button aria-label="Schließen" id="close">'+svg('close')+'</button></div><section>'+html+'</section>'
+ if(!dialog.open)dialog.showModal()
+ $('#close').onclick=close
+}
+dialog.addEventListener('cancel',e=>{e.preventDefault();close()})
+dialog.onclick=e=>{if(e.target===dialog&&screen!=='end')close()}
+function on(id,fn){const el=$(id);if(el)el.onclick=fn}
+const btn=(id,label,main=false)=>'<button id="'+id+'" class="'+(main?'primary':'')+'">'+label+'</button>'
+const choices=(id,labels,current)=>'<div class="choices" id="'+id+'">'+labels.map((text,i)=>'<button data-n="'+i+'" class="'+(current===i?'chosen':'')+'">'+text+'</button>').join('')+'</div>'
+const pick=(id,fn)=>all('#'+id+' button').forEach(b=>b.onclick=()=>fn(+b.dataset.n))
+function select(type){
+ const p=user(),gun=type==='gun'
+ const elements=gun?p.slots:balls
+ panel(gun?'Geschütz wählen':'Munition wählen','<div class="list">'+elements.map((el,i)=>{
+  const a=gun?guns[el.type]:el
+  const value=gun?percent(p,i)+' %':p.ammo[i]+' Stk.'
+  return '<button data-n="'+i+'" class="row '+((gun?p.slot:p.ball)===i?'chosen':'')+'">'+
+   (gun?img('cannon'):'<img alt="" src="'+ammoPic(i)+'">')+'<span><b>'+(gun?(i+1)+' · ':'')+a.name+'</b><small>'+a.desc+(gun?' '+a.range.join('–')+'°':'')+'</small></span><strong>'+value+'</strong></button>'
+ }).join('')+'</div><div class="actions">'+btn('toMarket','Zum Markt')+'</div>')
+ all('.row').forEach(b=>b.onclick=()=>{
+  const n=+b.dataset.n
+  if(action({type,n})&&(!gun||p.gun))close()
+  else market()
+ })
+ on('#toMarket',()=>market())
+}
+function market(tab=0){
+ const p=user(),list=products(state,p),profit=income(p)
+ const goods=tab===0?list.filter(q=>!q.bonus&&q.gun===undefined):tab===1?list.filter(q=>q.gun!==undefined):list.filter(q=>q.bonus)
+ const html=goods.map(a=>{
+  const g=a.gun!==undefined,full=a.max||!a.price
+  const desc=g?(p.selected===a.gun&&p.gun?'Reparatur · '+p.gun+' / '+cap(p)+' TP':guns[a.gun].desc):a.bonus?a.bonus+' pro Runde · Stufe '+p[a.id]+'/3':'Vorrat: '+(a.id==='flag'?(p.flag?'vorhanden':'zerstört'):a.ball!==undefined?p.ammo[a.ball]:p[a.id]+(a.id==='powder'?' kg':''))
+  const pic=g?'cannon':a.id==='stones'?'brick':a.id==='powder'||a.id==='mill'?'powder':a.id==='flag'?'flag':a.id==='quarry'?'brick':a.id==='mine'?'coin':'ball'
+  return '<div class="row">'+(a.ball!==undefined?'<img alt="" src="'+ammoPic(a.ball)+'">':img(pic,p.i))+'<span><b>'+a.title+'</b><small>'+desc+'</small></span><button class="price" data-id="'+a.id+'" '+(a.price>p.money||full?'disabled':'')+'>'+(full?'Max.':money(a.price))+'</button></div>'
+ }).join('')
+ panel('Markt <em>'+money(p.money)+'</em>',choices('tabs',['Vorräte','Geschütze','Wirtschaft'],tab)+
+ (tab===1?'<p>Wähle einen Platz. Ein Neukauf ersetzt das dortige Geschütz.</p>'+choices('slots',p.slots.map((q,j)=>(j+1)+' · '+percent(p,j)+'%'),p.slot):'')+
+ (tab===2?'<h3>Steuern · Stimmung '+p.mood+' %</h3>'+choices('tax',['Niedrig','Normal','Hoch'],p.tax)+'<p>Zum nächsten Zug erhältst du '+profit.money+' Gold, '+profit.powder+' kg Pulver und '+profit.stones+' Ziegel. Stimmung '+(profit.mood>=0?'+':'')+profit.mood+'.</p>':'')+
+ '<div class="list">'+html+'</div><div class="actions">'+btn('pass','Aussetzen · +15 Gold')+btn('done','Fertig',true)+'</div>','market')
+ function update(a){
+  let y=dialog.scrollTop
+  if(action(a)){market(tab);dialog.scrollTop=y}
+ }
+ pick('tabs',n=>market(n));pick('slots',n=>update({type:'gun',n}));pick('tax',n=>update({type:'tax',n}))
+ all('.price').forEach(b=>b.onclick=()=>update({type:'buy',id:b.dataset.id}))
+ on('#pass',()=>{close();action({type:'pass'})})
+ on('#done',close)
+}
+function royalty(i,title){
+ return '<h3>'+title+'</h3><div class="royal">'+kings.map((k,n)=>'<button class="'+(draft.rulers[i]===n?'chosen':'')+'" data-side="'+i+'" data-king="'+n+'">'+img('king',i,{l:k.hair})+k.name+'</button>').join('')+'</div>'+
+  '<p><b>'+kings[draft.rulers[i]].title+'</b> · '+kings[draft.rulers[i]].plus+'<br><span class="minus">− '+kings[draft.rulers[i]].minus+'</span></p>'
+}
+function newMenu(){
+ draft={...config,rulers:[...config.rulers],kind:mode,level}
+ setup()
+}
+function setup(){
+ const net=draft.kind==='online',cpu=draft.kind==='cpu',local=draft.kind==='local'
+ panel('Neues Spiel',choices('kinds',['Gegen CPU','Lokal','Online'],cpu?0:local?1:2)+
+  (net?'<div class="actions">'+btn('join','Mit Code beitreten')+'</div>':'')+
+  '<h3>Spielmodus</h3>'+choices('rules',['Classic','Königsduell'],+draft.royal)+
+  (draft.royal?royalty(0,local?'König · Spieler 1':'Dein König')+(net?'':royalty(1,cpu?'König · CPU':'König · Spieler 2')):'')+
+  '<h3>Karte</h3><div class="maps">'+maps.map((m,n)=>'<button data-map="'+n+'" class="'+(n===draft.map?'chosen':'')+'"><span>'+m.name+'</span><small>'+m.title+'</small></button>').join('')+'</div>'+
+  (cpu?'<h3>Schwierigkeit</h3>'+choices('level',['Leicht','Normal','Schwer'],draft.level):'')+
+  (net?servers():'')+
+  '<div class="actions">'+btn('start',net?'Lobby erstellen':'Spiel starten',true)+'</div>','setup')
+ const rerender=()=>{let y=dialog.scrollTop;setup();dialog.scrollTop=y}
+ pick('kinds',n=>{draft.kind=['cpu','local','online'][n];rerender()})
+ pick('rules',n=>{draft.royal=!!n;rerender()})
+ pick('level',n=>{draft.level=n;rerender()})
+ pick('servers',n=>{service=n;rerender()})
+ all('[data-king]').forEach(b=>b.onclick=()=>{draft.rulers[+b.dataset.side]=+b.dataset.king;rerender()})
+ all('[data-map]').forEach(b=>b.onclick=()=>{draft.map=+b.dataset.map;rerender()})
+ on('#start',()=>{
+  const conf={map:draft.map,royal:draft.royal,rulers:draft.rulers,seed:makeSeed()}
+  net?lobby(true,generate(),conf):reset(draft.kind,conf,draft.level)
+ })
+ on('#join',join)
+}
+function servers(){
+ return '<h3>Vermittlungsdienst</h3>'+choices('servers',['EMQX','HiveMQ'],service)+'<p>Beide wählen denselben kostenlosen Dienst. Der öffentliche Server überträgt verschlüsselte Züge und sieht eure IP-Adressen. Teilt den Code nur privat.</p>'
+}
+function join(){
+ panel('Lobby beitreten','<label for="code">Lobby-Code</label><input id="code" maxlength="12" placeholder="8 Zeichen" autocomplete="off" autocapitalize="characters">'+
+  royalty(0,'Dein König bei Königsduellen')+servers()+'<div class="actions">'+btn('back','Zurück')+btn('enter','Beitreten',true)+'</div>')
+ function redraw(){
+  const code=$('#code').value;join();$('#code').value=code
+ }
+ pick('servers',n=>{service=n;redraw()})
+ all('[data-king]').forEach(b=>b.onclick=()=>{draft.rulers[0]=+b.dataset.king;redraw()})
+ on('#back',setup)
+ on('#enter',()=>{
+  const code=$('#code').value.trim().toUpperCase().replace(/[- ]/g,'')
+  if(!/^[A-HJ-NP-Z2-9]{8}$/.test(code)){
+   $('#code').setCustomValidity('Bitte den achtstelligen Code eingeben.');$('#code').reportValidity();return
+  }
+  lobby(false,code,{rulers:draft.rulers})
+ })
+ $('#code').oninput=()=>$('#code').setCustomValidity('')
+ $('#code').onkeydown=e=>{if(e.key==='Enter')$('#enter').click()}
+}
+function lobby(host,code,options){
+ panel(host?'Lobby erstellt':'Beitreten','<div class="lobby"><p>'+(host?'Teile diesen Code mit dem zweiten Spieler.':'Lobby-Code')+'</p><button id="copy">'+code+'</button><p>'+(service?'HiveMQ':'EMQX')+' · '+(host?maps[options.map].name+' · '+(options.royal?'Königsduell':'Classic'):'Gast')+'</p><strong id="status">Verbinde …</strong></div><div class="actions">'+btn('cancel','Abbrechen')+'</div>','lobby')
+ on('#copy',async()=>{try{await navigator.clipboard.writeText(code);$('#copy').textContent='Kopiert!';setTimeout(()=>{if($('#copy'))$('#copy').textContent=code},1250)}catch{window.prompt('Code kopieren',code)}})
+ on('#cancel',()=>{close();host?setup():join()})
+ const link=connect({host,code,options,server:service,
+  status:(text,ready)=>{
+   if(pending===link&&$('#status'))$('#status').textContent=text
+   if(room===link&&onlineReady!==ready){
+    onlineReady=ready;sync();toast(ready?'Wieder verbunden':text)
+   }
+  },
+  start:cfg=>{
+   if(link!==pending)return
+   room?.close();room=link;pending=null;onlineReady=true
+   reset('online',cfg);toast('Verbunden · Du spielst '+names[side()])
+  },
+  onAction:a=>{if(link===room)inbox.push(a)}
+ })
+ pending=link
+}
+function win(){
+ const i=state.winner
+ panel((mode==='local'?names[i]+' siegt!':i===side()?'Sieg!':'Niederlage'),' <div class="lobby">'+img('shield',i)+'<p>Der König von '+names[1-i]+' wurde in Runde '+state.round+' getroffen.</p></div><div class="actions">'+btn('again','Neues Spiel',true)+'</div>','end')
+ on('#again',newMenu)
+}
+function settings(){
+ panel('Einstellungen','<h3>Animationen</h3>'+choices('motion',['Normal','Reduziert'],+reduced)+
+ '<h3>Flugbahnhilfe</h3>'+choices('arc',['Aus','An'],+showArc)+
+ '<p>'+maps[state.map].name+' · '+maps[state.map].title+'</p>'+
+ (room?'<p>Lobby '+room.code+' · '+(onlineReady?'Verbunden':'Wiederverbindung läuft')+'</p>':'')+
+ '<div class="actions">'+btn('new','Neues Spiel')+btn('resume','Zurück',true)+'</div>')
+ pick('motion',n=>{reduced=!!n;settings()});pick('arc',n=>{showArc=!!n;settings()})
+ on('#new',newMenu);on('#resume',close)
+}
+on('#guide',()=>panel('Spielanleitung','<h3>Ziel</h3><p>Triff den König unten in der gegnerischen Burg. Die Prozentanzeige zeigt die Mauerstärke. Zerstörte Mauern allein entscheiden kein Duell.</p>'+
+ '<h3>Feuer frei</h3><p>Tippe ein Geschütz an oder wähle es unten. Stelle Winkel und Ladung mit den Reglern ein oder ziehe im Tal. Die Punkte zeigen den Anfang der Flugbahn. Hohe Winkel überwinden Berge. Ein Klick auf Feuer beendet deinen Zug.</p>'+
+ '<p>Die Pfeiltasten ändern Winkel und Ladung, die Leertaste feuert. Auf dem Handy siehst du im Querformat mehr Details.</p>'+
+ '<h3>Taktik</h3><p>Triff die Windfahne, um die Windanzeige auszuschalten. Pulver und Munition explodieren getrennt. Brecher dringen durch Mauern, Brandkugeln brennen nach. Unter Bauen kannst du gelb markierte Stellen mit Ziegeln schließen.</p>'+
+ '<h3>Markt</h3><p>Ersetze Kanonen, kaufe Vorräte und Windfahnen oder investiere in die Produktion. Hohe Steuern drücken die Stimmung und damit künftige Einnahmen. Aussetzen bringt 15 Gold zusätzlich.</p>'+
+ '<h3>Online</h3><p>Öffnet oben das Spielmenü und wählt Online. Einer erstellt eine Lobby, der andere tritt mit dem Code beim gleichen Dienst bei. Lasst beide Tabs geöffnet.</p>'))
+on('#settings',settings);on('#mode',newMenu);on('#market',()=>market())
+on('#gun',()=>select('gun'));on('#ammo',()=>select('ball'))
+sync();requestAnimationFrame(tick)

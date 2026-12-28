@@ -1,0 +1,1 @@
+{"name":"ballerburg","type":"module","private":true,"scripts":{"test":"node --test","start":"python3 -m http.server 3000"}}

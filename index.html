@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ballerburg</title>
+<meta name="theme-color" content="#151d30">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+ <div class="brand"><img data-icon="logo" alt="">BALLERBURG</div>
+ <button id="mode" title="Neues Spiel und Multiplayer"><i data-svg="swords"></i><span id="rule">Classic</span><b></b><span id="opponent">Gegen CPU</span><i data-svg="down"></i></button>
+ <nav>
+ <button id="sound" aria-label="Ton ausschalten" title="Ton ausschalten"><i data-svg="sound"></i></button>
+ <button id="guide" aria-label="Spielanleitung" title="Spielanleitung"><i data-svg="book"></i></button>
+ <button id="fullscreen" aria-label="Vollbild" title="Vollbild"><i data-svg="expand"></i></button>
+ <button id="settings" aria-label="Einstellungen" title="Einstellungen"><i data-svg="gear"></i></button>
+ </nav>
+</header>
+<main>
+ <canvas id="scene" aria-label="Zwei Burgen im Duell. Ziehe vor der Kanone, um zu zielen."></canvas>
+ <div id="scores">
+  <div class="score"><img data-icon="shield" alt=""><div><div class="name"><span>Falkenstein</span><small>DU</small></div><div class="health"><div><b></b></div><span>100%</span></div></div></div>
+  <div id="weather"><div>Runde <span id="round">1</span></div><div id="wind"><i data-svg="wind"></i><span>3,2 m/s</span><i data-svg="arrow"></i></div></div>
+  <div class="score red"><img data-icon="shield" data-team="1" alt=""><div><div class="name"><span>Rotfels</span><small>CPU</small></div><div class="health"><div><b></b></div><span>100%</span></div></div></div></div>
+ </div>
+ <div id="toast" role="status"></div>
+ <div id="tip"></div>
+</main>
+<div id="views"><button>Falkenstein</button><button class="chosen">Übersicht</button><button>Rotfels</button></div>
+<footer>
+ <div id="toolbar">
+  <div class="resources">
+   <span title="Gold"><img data-icon="coin" alt="Gold"><strong id="money">450</strong></span>
+   <span title="Schwarzpulver"><img data-icon="powder" alt="Pulver"><strong id="supply">120 kg</strong></span>
+   <span title="Bausteine"><img data-icon="brick" alt="Ziegel"><strong id="stones">24</strong></span>
+  </div>
+  <div id="turn" aria-live="polite"><img data-icon="flag" alt=""><span>Dein Zug</span></div>
+  <div class="tools"><button id="market"><img data-icon="shop" alt="">Markt</button><button id="build"><img data-icon="hammer" alt="">Bauen</button></div>
+ </div>
+ <div id="controls">
+  <div class="select"><label for="gun">Geschütz</label><button id="gun"><img data-icon="cannon" alt=""><span>Feldkanone</span><i data-svg="down"></i></button></div>
+  <div class="select"><label for="ammo">Munition</label><button id="ammo"><img data-icon="ball" alt=""><span>Vollkugel</span><em>12</em><i data-svg="down"></i></button></div>
+  <div class="slider"><label for="angle">Winkel<output id="degrees">45°</output></label><div><button aria-label="Winkel verringern">−</button><input id="angle" type="range" min="5" max="85" value="45"><button aria-label="Winkel erhöhen">+</button></div></div>
+  <div class="slider"><label for="charge">Schießpulver<output id="kg">12 kg</output></label><div><button aria-label="Pulver verringern">−</button><input id="charge" type="range" min="1" max="20" value="12"><button aria-label="Pulver erhöhen">+</button></div></div>
+  <button id="fire"><i data-svg="target"></i><span>Feuer!</span></button>
+ </div>
+</footer>
+<dialog id="dialog"></dialog>
+<script src="./assets/mqtt.min.js"></script>
+<script type="module" src="./js/main.js"></script>
+</body></html>
