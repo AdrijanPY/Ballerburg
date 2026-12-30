@@ -38,11 +38,18 @@ Alle beendeten Duelle dieser Serie entschied ein direkter Königstreffer. Die CP
 - Die Goldmine erwirtschaftet bei voller Belegschaft 16 Gold je Stufe nach Unterhalt. Die Pulvermühle liefert 9 kg für 3 Gold Unterhalt. In einem Dauerbeschuss mit teuren Brechern konnte jede Investition zusätzliche Schüsse finanzieren. Zusammen ermöglichten sie mehr Schüsse als jede für sich.
 - Beim Nachschub zählen auch bezahlbare Ersatzkäufe. Vor der vierten Abrechnung ohne finanzierbaren Schuss erscheint die letzte Warnung.
 
+## Treffer und Abschlussstatistik
+
+- Bei einem direkten Treffer auf Geschütz 3 wurden 50 verlorene TP, 50 verbleibende TP und fünf zerstörte Steine angezeigt.
+- Vier Teiltreffer einer Clusterbombe auf zwei Geschütze ergaben einen erfolgreichen Schuss. Das Ersetzen eines zerstörten Geschützes setzte die Statistik des Angreifers nicht zurück.
+- Der Königstreffer zählte zur Statistik, ohne eine weitere Abrechnung auszulösen. Bei einer wirtschaftlichen Niederlage zählte die letzte Abrechnung mit.
+- Die Ergebnisse der 270 simulierten Duelle blieben nach Einführung der Statistik unverändert.
+
 ## Technik und Grenzen
 
 Mit Node.js ab Version 20 im Projektverzeichnis ausführen.
 
-- `npm test` prüft 60 Fälle. Dazu gehören Steuerwechsel, Marktpreise, KI-Budget, Königseigenschaften, Flugphysik, Windfahnen, Geschützreparaturen, Lagerexplosionen, Gelände, Cluster und die Synchronisierung der Spielregeln. Bei Windstille und ohne Reparaturen erreichten wiederholte Vollkugeln den König von beiden Seiten auf allen sechs Karten innerhalb von acht Schüssen.
+- `npm test` prüft 68 Fälle. Dazu gehören Steuerwechsel, Marktpreise, KI-Budget, Königseigenschaften, Flugphysik, Windfahnen, Geschützreparaturen, Lagerexplosionen, Gelände, Cluster und die Synchronisierung der Spielregeln. Bei Windstille und ohne Reparaturen erreichten wiederholte Vollkugeln den König von beiden Seiten auf allen sechs Karten innerhalb von acht Schüssen.
 - `npm run playtest` wiederholt mit festen Zufallswerten die beiden Tabellen und prüft zusätzlich 400 individuelle Partien mit bis zu 26 Einzelzügen. Bei 8.317 Zügen und 7.743 Schüssen blieben Aktionen, Vorräte und Bevölkerungswerte gültig.
 - Separater Chromium-Test mit Desktop und emuliertem Touchgerät über einen öffentlichen MQTT-Broker. Geprüft wurden Lobby-Beitritt, Host-Regeln, Clusterflug und gemeinsamer Spielstand, Marktpreise, Zugwechsel, Nachschubwarnungen und der CPU-Haushalt. Die Darstellung wurde mit normalen und reduzierten Animationen geprüft.
 

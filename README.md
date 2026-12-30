@@ -13,6 +13,14 @@ Ein eigenständiges rundenbasiertes Burgduell in 2D. Das Spiel läuft als statis
 
 Auf dem Handy lassen sich im Hochformat die beiden Burgen vergrößern. Das Querformat zeigt die ganze Karte. Am Computer ändern die Pfeiltasten Winkel und Ladung, die Leertaste feuert.
 
+### Treffer und Statistik
+
+Nach einem Einschlag siehst du den Schaden und die verbleibenden Trefferpunkte (TP) eines getroffenen Geschützes. Der Balken unter einer beschädigten Kanone bleibt bis zur Reparatur oder Zerstörung sichtbar. Bei einer Clusterbombe fasst das Spiel die Teiltreffer zusammen. Auch mit reduzierten Animationen bleibt die Meldung lesbar.
+
+Nach dem letzten Zug vergleicht die Statistik beide Burgen. Für die Trefferquote zählt jeder abgefeuerte Schuss einmal. Mindestens ein Projektil muss die gegnerische Burg direkt getroffen oder durchschlagen haben. Eine Clusterbombe mit mehreren Treffern zählt daher als ein erfolgreicher Schuss. Ohne Schüsse steht ein Strich in der Tabelle.
+
+Die Ausgaben umfassen alle Einkäufe und den Unterhalt. Die Einwohnerkurven zeigen den Startwert und die Bevölkerung nach jeder eigenen Abrechnung. Über **Spielfeld** kehrst du zur letzten Ansicht zurück. **Statistik** öffnet die Auswertung erneut. Eine neue Partie beginnt mit einer leeren Statistik.
+
 ### Gegen die CPU
 
 Die CPU schätzt die Reichweite, beobachtet ihre Einschläge und korrigiert Winkel und Ladung. Sie berechnet keine Probeschüsse. Ohne Windfahne kennt sie den Windwert nicht. Die drei Stufen unterscheiden sich in der Streuung, der Windkorrektur und der Planung von Käufen und Reparaturen.
@@ -115,6 +123,7 @@ Keine Build-Schritte. Mit Python 3 im Projektordner `python3 -m http.server 3000
 - `js/game.js` berechnet Ballistik, Zugregeln und Handel. In `js/bot.js` plant die CPU ihren Zug.
 - `js/economy.js`, `js/market.js` und `js/budget.js` regeln Bevölkerung, Weltmarkt und Haushaltsvorschau.
 - `js/art.js`, `js/scene.js` und `js/effects.js` zeichnen und vertonen die Partie.
+- `js/stats.js` zählt Treffer und Ausgaben. `js/feedback.js` und `js/results.js` bereiten Schadensmeldungen und den Vergleich beider Burgen auf.
 - `js/main.js` und `js/ui.js` steuern Eingaben, Menüs und Animation.
 - `js/network.js` verwaltet Lobby, Nachrichten und Wiederverbindung.
 
