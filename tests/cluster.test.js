@@ -31,7 +31,7 @@ test('Cluster bursts once, follows three or four distinct paths, charges supplie
   assert.equal(shooter.powder,37)
   assert.equal(s.market.ball2.volume,1)
   assert.equal(s.market.powder.volume,9)
-  assert.equal(products(s,shooter).find(a=>a.id==='ball2').price,29)
+  assert.equal(products(s,shooter).find(a=>a.id==='ball2').price,31)
  }
 })
 test('The fuse cannot split inside the mountain and old extinguish actions are gone',()=>{

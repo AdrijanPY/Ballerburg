@@ -61,7 +61,7 @@ export const sections=[
  ['Weltmarkt','powder','Bei 0 % Preisschwankung gelten feste Preise. Eine Packung enthält drei Vollkugeln oder je eine Spezialkugel.',[
   ['interval','Preiswechsel alle',3,1,12,'Runden'],percent('volatility','Preisschwankung'),
   cost('pricePowder','20 kg Pulver',39),cost('priceStones','6 Ziegel',24),
-  ...['3 Vollkugeln','Sprengkugel','Clusterbombe','Brecher'].map((label,i)=>cost('priceBall'+i,label,[27,24,29,31][i])),
+  ...['3 Vollkugeln','Sprengkugel','Clusterbombe','Brecher'].map((label,i)=>cost('priceBall'+i,label,[27,24,31,31][i])),
   cost('priceFlag','Windfahne',45),cost('priceFestival','Stadtfest',32)
  ]],
  ['Baupreise','hammer','Der Zuschlag erhöht den Kaufpreis jeder weiteren Betriebsstufe. Die Reparatur kostet einen Anteil des beschädigten Geschützes.',[

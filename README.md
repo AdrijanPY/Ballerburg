@@ -93,7 +93,7 @@ Ein direkter Treffer auf den König entscheidet die Partie. Auch wirtschaftlich 
 
 Alle Geschütze nehmen alle vier Munitionssorten auf. **Vollkugeln** schlagen Löcher ins Mauerwerk, **Sprengkugeln** reißen breitere Lücken. Der **Brecher** durchschlägt bis zu fünf Mauersteine und zerstört ein Geschütz mit einem direkten Treffer. Sonst genügen zwei direkte Treffer mit ganzen Kugeln, auch gemischt. Eine Reparatur stellt die volle Haltbarkeit wieder her. Treffer auf ein Geschütz können die Mauer darunter aufbrechen.
 
-Die **Clusterbombe** kostet zum Grundpreis 29 Gold. Beim Sinkflug vor der gegnerischen Burg teilt sie sich in vier schwächere Kugeln. Wind und Luftwiderstand wirken auf jede einzeln. Eine spätere Teilkugel kann eine gerade geschlagene Lücke nutzen. Trifft die Bombe vorher einen Berg, bleibt sie ganz. Für eigene Spiele lassen sich drei oder vier Teilkugeln, Streuung und Abstand zur Burg wählen.
+Die **Clusterbombe** kostet zum Grundpreis 31 Gold. Beim Sinkflug vor der gegnerischen Burg teilt sie sich in vier schwächere Kugeln. Wind und Luftwiderstand wirken auf jede einzeln. Eine spätere Teilkugel kann eine gerade geschlagene Lücke nutzen. Trifft die Bombe vorher einen Berg, bleibt sie ganz. Für eigene Spiele lassen sich drei oder vier Teilkugeln, Streuung und Abstand zur Burg wählen.
 
 Die Windangabe verschwindet, wenn die eigene Fahne zerstört wird. Pulver und Munition haben getrennte Trefferzonen und explodieren abhängig vom Vorrat. Zum Sieg durch Königstreffer muss ein Projektil den König direkt treffen. Eine Explosion in der Nähe reicht nicht.
 
