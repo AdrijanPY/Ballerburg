@@ -63,10 +63,10 @@ Für die erste Abrechnung in Classic ohne Käufe, Schulden oder Schäden gelten 
 | 20 % | 44 | +26 | 75 % | +2 |
 | 24 % | 53 | +35 | 73 % | +1 |
 | 25 % | 55 | +37 | 72 % | +1 |
-| 28 % | 62 | +44 | 70 % | +1 |
-| 30 % | 66 | +48 | 69 % | 0 |
+| 28 % | 62 | +44 | 69 % | 0 |
+| 30 % | 66 | +48 | 68 % | 0 |
 
-Bei 20 % bleibt die anfängliche Stimmung stabil. Unter 20 % ziehen mehr Menschen zu, bei 21 bis 24 % höchstens einer je Zug. Ab 25 % sinkt die Zufriedenheit spürbar. Bei dauerhaft 28 % Steuern beginnt ohne weitere Einflüsse mit der sechsten Abrechnung die Abwanderung. Ein kurzer Steueraufschlag kann einen wichtigen Kauf finanzieren. Bei 15 % erholt sich die Stadt auch spät im Spiel.
+Bei 20 % bleibt die anfängliche Stimmung stabil. Unter 20 % ziehen mehr Menschen zu, bei 21 bis 24 % höchstens einer je Zug. Über 20 % fällt der Stimmungsverlust durch Steuern um 18 % stärker aus als zuvor. Ab 25 % sinkt die Zufriedenheit spürbar. Bei dauerhaft 28 % Steuern beginnt ohne weitere Einflüsse mit der fünften Abrechnung die Abwanderung. Ein kurzer Steueraufschlag kann einen wichtigen Kauf finanzieren. Bei 15 % erholt sich die Stadt auch spät im Spiel.
 
 Bei mindestens 200 Einwohnern gelten pro Ausbaustufe folgende Werte.
 

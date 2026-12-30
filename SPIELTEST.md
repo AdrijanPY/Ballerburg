@@ -30,9 +30,9 @@ Alle beendeten Duelle dieser Serie entschied ein direkter Königstreffer. Die CP
 
 ## Wirtschaft und späte Erholung
 
-- Bei 20 % Steuern blieb die Stimmung bei 75 % und die Stadt gewann zwei Einwohner je Zug. Bei 24 % kam nur einer hinzu. Bei 25 % stoppte der Zuzug nach zwei Abrechnungen. Bei 28 % wanderten ab der sechsten Abrechnung Einwohner ab. Nach zehn Abrechnungen hatte die Stadt 196 Einwohner und 59 % Zufriedenheit.
+- Bei 20 % Steuern blieb die Stimmung bei 75 % und die Stadt gewann zwei Einwohner je Zug. Bei 24 % kam nur einer hinzu. Bei 25 % stoppte der Zuzug nach zwei Abrechnungen. Bei 28 % wanderten ab der fünften Abrechnung Einwohner ab. Nach zehn Abrechnungen hatte die Stadt 189 Einwohner und 56 % Zufriedenheit.
 - Bei gleichbleibenden 15 % Steuern und ohne Schäden wuchs die Bevölkerung nach 19 Abrechnungen von 200 auf 312. Die Standardgrenze liegt bei 360.
-- Im Krisentest führten 19 Abrechnungen mit 40 % Steuern zu 117 Einwohnern und 45 % Zufriedenheit. Bei anschließenden 15 % Steuern stiegen die Werte nach einer Abrechnung auf 119 und 72 %, nach fünf auf 140 und 93 %. Die Vorschau und die echten Abrechnungen stimmten überein.
+- Im Krisentest führten 19 Abrechnungen mit 40 % Steuern zu 97 Einwohnern und 40 % Zufriedenheit. Bei anschließenden 15 % Steuern stiegen die Werte nach einer Abrechnung auf 99 und 70 %, nach fünf auf 120 und 93 %. Die Vorschau und die echten Abrechnungen stimmten überein.
 - Die Goldmine erwirtschaftet bei voller Belegschaft 16 Gold je Stufe nach Unterhalt. Die Pulvermühle liefert 9 kg für 3 Gold Unterhalt. In einem Dauerbeschuss mit teuren Brechern konnte jede Investition zusätzliche Schüsse finanzieren. Zusammen ermöglichten sie mehr Schüsse als jede für sich.
 - Beim Nachschub zählen auch bezahlbare Ersatzkäufe. Vor der vierten Abrechnung ohne finanzierbaren Schuss erscheint die letzte Warnung.
 

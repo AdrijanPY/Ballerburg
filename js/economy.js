@@ -4,17 +4,18 @@ import {defaults} from './rules.js'
 export const limits={credit:defaults.credit,population:defaults.minPop,siege:defaults.siege,capacity:defaults.capacity,maxTax:defaults.maxTax}
 const bound=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
 
-// Preserve the old relief at 15% and below and the crisis rates from 40%.
-// Between those rates, 20% holds the starting mood and 28% leads to
-// gradual emigration. The host's stress setting scales both effects.
+// Keep 20% neutral. Above that point each band contributes to a
+// cumulative morale penalty. Apply the 18% increase before rounding.
 export function taxMorale(tax,r=defaults){
  const load=tax*r.taxStress/100
  if(load<=15)return Math.round(100-.5*load)
  if(load<=20)return Math.round(75+3.5*(20-load))
- if(load<=24)return Math.round(75-(load-20))
- if(load<=28)return Math.round(71-3*(load-24))
- if(load<=40)return Math.round(59-14*(load-28)/12)
- return Math.max(0,Math.round(45-3*(load-40)))
+ let penalty
+ if(load<=24)penalty=load-20
+ else if(load<=28)penalty=4+3*(load-24)
+ else if(load<=40)penalty=16+14*(load-28)/12
+ else penalty=30+3*(load-40)
+ return Math.max(0,Math.round(75-1.18*penalty))
 }
 
 export function income(p,tax=p.tax){
