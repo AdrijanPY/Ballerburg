@@ -5,6 +5,7 @@ import {hitNotice} from '../js/feedback.js'
 
 function notice(ball,angle,charge){
  const s=newGame({rules:{ammo2:1,ammo3:1}})
+ if(ball===2)apply(s,{type:'gun',n:1})
  apply(s,{type:'ball',n:ball})
  const {shot}=apply(s,{type:'shoot',angle,charge})
  return hitNotice(shot,0)
@@ -20,7 +21,7 @@ test('The impact readout separates hit points lost from remaining health and bro
 })
 
 test('Impacts summarize a whole cluster and show the exploded supply before replenishment',()=>{
- const hit=notice(2,43,9)
+ const hit=notice(2,39,11)
  assert.equal(hit.title,'2 Geschütze getroffen')
  assert.deepEqual(hit.details,['4/4 Teiltreffer','−72 TP gesamt'])
  const powder=notice(3,52,16)

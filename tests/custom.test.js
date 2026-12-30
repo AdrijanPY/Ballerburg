@@ -124,8 +124,9 @@ test('Host and guest replay custom ammunition, purchases, fragments and CPU deci
   assert.ok(apply(b,JSON.parse(JSON.stringify(input))))
   assert.deepEqual(a,b)
  }
+ act({type:'gun',n:1})
  act({type:'ball',n:2})
- act({type:'shoot',charge:10,angle:33})
+ act({type:'shoot',charge:12,angle:43})
  act({type:'buy',id:'ball0'})
  for(let n=0;n<5&&a.winner===null;n++)for(const move of bot(structuredClone(a),0))act(move)
 })

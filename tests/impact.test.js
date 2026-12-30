@@ -72,8 +72,10 @@ test('All ammunition cuts rock faster than a wall. Explosives spread and the Bre
  const cut=[]
  for(let ball=0;ball<4;ball++){
   const s=newGame()
-  const {shot}=fire(s,ball,15,12)
-  const another=flight({...s,active:0,turn:0},15,12,ball)
+  if(ball===2)apply(s,{type:'gun',n:1})
+  const [angle,charge]=ball===2?[38,6]:[15,12]
+  const {shot}=fire(s,ball,angle,charge)
+  const another=flight({...s,active:0,turn:0},angle,charge,ball)
   const depth=another.x-shot.x
   const area=s.terrain.filter(a=>a===HOLE).length
   assert.ok(depth>8&&area>8*6)

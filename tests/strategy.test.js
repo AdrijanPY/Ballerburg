@@ -143,8 +143,9 @@ test('A standard hit is repairable. Non-magazine hits leave the castle standing'
  play(s,'buy',{id:'gun2'})
  assert.equal(enemy.gun,100)
  for(const ball of [0,1,2,3]){
-  for(let angle=28;angle<58;angle+=3){
+  for(let angle=ball===2?38:28;angle<58;angle+=3){
    const state=newGame()
+   if(ball===2)play(state,'gun',{n:1})
    if(ball>1)play(state,'buy',{id:'ball'+ball})
    play(state,'ball',{n:ball})
    const result=play(state,'shoot',{angle,charge:14}),other=state.players[1]
@@ -179,6 +180,7 @@ test('Buying a different type into an empty magazine immediately enables fire',(
  p.ammo.fill(0)
  play(s,'buy',{id:'ball2'})
  assert.equal(p.ball,2)
+ assert.equal(p.selected,1)
  play(s,'shoot',{angle:40,charge:10})
  assert.equal(p.ammo[2],0)
 })

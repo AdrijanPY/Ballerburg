@@ -13,16 +13,17 @@ test('A cluster counts once, even when several pellets hit different guns',()=>{
  const s=newGame({rules:{ammo2:1}})
  const stats=s.players[0].stats
  assert.equal(accuracy(stats),null)
+ play(s,'gun',{n:1})
  play(s,'ball',{n:2})
- flight(s,43,9,2)
+ flight(s,39,11,2)
  assert.equal(stats.shots,0)
- const {shot}=play(s,'shoot',{angle:43,charge:9})
+ const {shot}=play(s,'shoot',{angle:39,charge:11})
  const losses=shot.losses[1]
  assert.equal(losses.hits,4)
  assert.deepEqual(losses.guns.map(g=>[g.slot,g.hp,g.loss]),[[3,76,24],[4,52,48]])
- assert.deepEqual([stats.shots,stats.hits,stats.guns,stats.powder,accuracy(stats)],[1,1,0,9,100])
+ assert.deepEqual([stats.shots,stats.hits,stats.guns,stats.powder,accuracy(stats)],[1,1,0,11,100])
  play(s,'pass')
- play(s,'shoot',{angle:15,charge:12})
+ play(s,'shoot',{angle:38,charge:6})
  assert.deepEqual([stats.shots,stats.hits,accuracy(stats)],[2,1,50])
 })
 

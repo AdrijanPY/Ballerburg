@@ -8,7 +8,7 @@ import {terrainFor,solid,excavate} from './terrain.js'
 
 export const guns=[
  {name:'Feldkanone',speed:1,range:[5,80],length:24,desc:'Spart 15 % Pulver, auf volle kg aufgerundet.'},
- {name:'Mörser',speed:1.085,range:[38,85],length:18,desc:'Hohe Bögen, 15 % größerer Explosionsradius.'},
+ {name:'Mörser',speed:1.085,range:[38,85],length:18,desc:'Nur der Mörser verschießt Clusterbomben. 15 % größerer Explosionsradius.'},
  {name:'Langrohr',speed:1.125,range:[5,57],length:30,desc:'Flache Fernschüsse mit 12 % mehr Schaden.'}
 ]
 export const balls=[
@@ -19,7 +19,7 @@ export const balls=[
   desc:'Durchschlägt Mauerwerk und gräbt tiefe Löcher.',tint:'#64d0ff'}
 ]
 export function ammoDetails(i,r){
- if(i===2)return 'Zerfällt vor der Burg in '+r.fragments+' schwächere Kugeln. Gut gegen mehrere Ziele.'
+ if(i===2)return 'Nur mit Mörser. Zerfällt vor der Burg in '+r.fragments+' schwächere Kugeln. Gut gegen mehrere Ziele.'
  if(i===3)return (r.oneShot?'Ein Volltreffer zerstört das Geschütz sofort. ':'')+(r.walls?'Durchschlägt bis zu '+r.depth+' Mauerstein'+(r.depth===1?'':'e')+'.':'Gräbt tiefe Löcher.')
  return balls[i].desc
 }
@@ -36,6 +36,9 @@ export const cap=p=>p.ruler===3?75:100
 export const buildLimit=p=>Math.ceil((p.rules||defaults).build*(p.ruler===0?2:p.ruler===4?.5:1))
 export const burn=(p,n)=>Math.ceil(n*(p.rules||defaults).burn/100*(p.ruler===3?.75:1)*(p.selected===0?.85:1))
 export const integrity=p=>Math.min(100,Math.round(p.blocks.reduce((s,b)=>s+b.hp,0)/p.startBlocks*100))
+export const compatible=(type,ball)=>ball!==2||type===1
+export const usableAmmo=(p,type)=>p.ammo.findIndex((qty,i)=>qty&&compatible(type,i))
+export const gunFor=(p,ball)=>p.slots.findIndex(g=>g.hp&&compatible(g.type,ball))
 export const gunKey=p=>'gun'+p.slot
 export const allowed=(id,a)=>clamp(a,...guns[id].range)
 const rnd=(s,salt=0)=>random((s.seed+s.turn*123457+salt)>>>0)
@@ -58,7 +61,7 @@ export function newGame({map=0,royal=false,rulers=[0,1],seed=1,rules}={}){
   Object.assign(p,{rules:r,ammo,slots,startBlocks:p.blocks.length,flag:!!r.flag,money:r.money,stones:r.stones,powder:r.powder,
    stats:ledger(r.population),population:r.population,mood:r.mood,tax:r.tax,siege:0,festival:false,mine:r.mine,mill:r.mill,quarry:r.quarry,placed:0,
    angle:45,charge:9,ball:Math.max(0,ammo.findIndex(Boolean)),last:null})
-  selectGun(p,slots[2].hp?2:Math.max(0,slots.findIndex(g=>g.hp)))
+  readyGun(p,2)
   return p
  })
  const wind=Math.round(initialWind(map,seed)*r.wind/10)/10
@@ -86,23 +89,31 @@ export function products(s,p){
  return stock.map(item=>({...item,...quote(s,item.id),price:item.cost?Math.max(1,Math.round(item.cost*quote(s,item.id).rate/100*(p.ruler===1?.8:1))):0,
   max:item.id==='festival'?p.festival||p.mood===100:!!item.bonus&&p[item.id]===3}))
 }
-// Only count a blockade when even the cheapest immediate resupply is
-// unaffordable. A rich player who voluntarily saves ammunition is safe.
-export function supplyGap(s,p){
- const offers=products(s,{...p,gun:0})
+// A replacement gun, its powder and a compatible round form one offer.
+// Use the same costs for the CPU planner and the siege countdown.
+export function resupply(p,offers){
  const powder=offers.find(q=>q.id==='powder').price
- // Compare complete fireable setups, including the field gun's discount.
- const setups=offers.filter(q=>q.gun!==undefined).map(q=>{
-  const owned=p.slots.some(g=>g.hp&&g.type===q.gun)
-  const resupply=p.powder<burn({...p,selected:q.gun},1)
-  return (owned?0:q.price)+(resupply?powder:0)
+ return offers.filter(q=>q.gun!==undefined).map(q=>{
+  const type=q.gun,owned=p.slots.some(g=>g.hp&&g.type===type)
+  const refuel=p.powder<burn({...p,selected:type},1)
+  const ammo=usableAmmo(p,type)>=0?0:Math.min(...offers.filter(a=>a.ball!==undefined&&compatible(type,a.ball)).map(a=>a.price))
+  return {type,owned,refuel,cost:(owned?0:q.price)+(refuel?powder:0)+ammo}
  })
- let need=Math.min(...setups)
- if(!p.ammo.some(Boolean))need+=Math.min(...offers.filter(q=>q.ball!==undefined).map(q=>q.price))
+}
+export function supplyGap(s,p){
+ const need=Math.min(...resupply(p,products(s,{...p,gun:0})).map(q=>q.cost))
  return need?Math.max(0,need-p.money):0
 }
 function selectGun(p,i){
  p.slot=i;p.selected=p.slots[i].type;p.gun=p.slots[i].hp;p.angle=allowed(p.selected,p.angle)
+ if(!p.ammo[p.ball]||!compatible(p.selected,p.ball))p.ball=Math.max(0,usableAmmo(p,p.selected))
+}
+function readyGun(p,i){
+ // Prefer the player's gun unless another one can fire the last rounds.
+ const loaded=p.slots.findIndex(g=>g.hp&&usableAmmo(p,g.type)>=0)
+ if(loaded>=0&&(!p.slots[i].hp||usableAmmo(p,p.slots[i].type)<0))i=loaded
+ else if(!p.slots[i].hp&&p.slots.some(g=>g.hp))i=p.slots.findIndex(g=>g.hp)
+ selectGun(p,i)
 }
 export function sites(s,p){
  const sites=fort(p.i,s.map).blocks
@@ -120,7 +131,7 @@ function buy(s,p,id){
   selectGun(p,p.slot)
  }else if(a.ball!==undefined){
   p.ammo[a.ball]+=balls[a.ball].qty
-  if(!p.ammo[p.ball])p.ball=a.ball
+  if(!p.ammo[p.ball])readyGun(p,p.slot)
  }else if(a.id==='flag')p.flag=true
  else if(id==='festival'){p.festival=true;p.mood=Math.min(100,p.mood+s.rules.festivalMood)}
  else if(a.bonus)p[id]++
@@ -146,6 +157,7 @@ export function target(s,x,y){
 // game resource. Its energy increases with diminishing returns at high loads.
 export function flight(s,a,charge,ball){
  const p=s.players[s.active],g=guns[p.selected],ammo=balls[ball],dir=p.i?-1:1
+ if(!compatible(p.selected,ball))return null
  const rad=a*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
  let [x,y]=center(p,gunKey(p))
  x+=co*(g.length+4)*dir;y-=si*(g.length+4)
@@ -193,6 +205,8 @@ function trace(s,ammo,start){
 }
 export function problem(p,charge=p.charge,ball=p.ball){
  if(!p.gun)return 'Geschütz zerstört – im Markt ersetzen'
+ if(!compatible(p.selected,ball)||(!p.ammo[ball]&&p.ammo[2]&&usableAmmo(p,p.selected)<0))
+  return 'Clusterbomben brauchen einen Mörser. Geschütz wechseln oder andere Munition kaufen.'
  if(p.ammo[ball]<1)return 'Keine Munition – im Markt nachkaufen'
  if(p.powder<burn(p,charge))return 'Zu wenig Pulver – Ladung senken oder nachkaufen'
  return ''
@@ -338,8 +352,7 @@ function next(s,events){
  }
  if(s.reason)s.winner=1-p.i
  p.placed=0
- if(!p.gun&&p.slots.some(q=>q.hp))selectGun(p,p.slots.findIndex(q=>q.hp))
- if(!p.ammo[p.ball])p.ball=Math.max(0,p.ammo.findIndex(Boolean))
+ readyGun(p,p.slot)
  if(s.turn%2===0)s.wind=Math.round((rnd(s)()-.5)*[114,190,223,138,120,193][s.map]*r.wind/100)/10||0
  s.angle=p.angle
 }
@@ -351,7 +364,7 @@ export function apply(s,a){
   case 'buy':if(!buy(s,p,a.id))return null;break
   case 'tax':if(!Number.isInteger(a.n)||a.n<0||a.n>s.rules.maxTax)return null;p.tax=a.n;break
   case 'gun':if(!Number.isInteger(a.n)||!p.slots[a.n])return null;selectGun(p,a.n);break
-  case 'ball':if(!Number.isInteger(a.n)||!p.ammo[a.n])return null;p.ball=a.n;break
+  case 'ball':if(!Number.isInteger(a.n)||!p.ammo[a.n]||!compatible(p.selected,a.n))return null;p.ball=a.n;break
   case 'place':{
    if(!p.stones||p.placed>=buildLimit(p))return null
    const site=sites(s,p).find(b=>b.x===a.x&&b.y===a.y)

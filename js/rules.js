@@ -30,7 +30,7 @@ export const sections=[
   ['oneShot','Brecher · Sofortzerstörung von Geschützen',1,yes],
   ['build','Ziegel pro Zug',6,0,40]
  ]],
- ['Kugelwirkung','ball','Der Schaden jeder Sorte wirkt zusätzlich zum allgemeinen Kugelschaden. Clusterbomben teilen sich beim Anflug auf die gegnerische Burg. Der Wind wirkt auf jede Teilkugel einzeln.',[
+ ['Kugelwirkung','ball','Der Schaden jeder Sorte wirkt zusätzlich zum allgemeinen Kugelschaden. Nur der Mörser verschießt Clusterbomben. Sie teilen sich beim Anflug auf die gegnerische Burg. Der Wind wirkt auf jede Teilkugel einzeln.',[
   ...['Vollkugel','Sprengkugel','Clusterbombe','Brecher'].map((name,i)=>percent('power'+i,name+' · Schaden',10,300)),
   ['fragments','Teilkugeln',4,3,4],['fan','Streuung',100,40,170,'%'],
   ['split','Öffnung vor der Burg',100,40,130,'px']

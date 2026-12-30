@@ -1,4 +1,4 @@
-import {allowed,apply,balls,buildLimit,burn,clamp,guns,products,sites} from './game.js'
+import {compatible,resupply,usableAmmo,allowed,apply,balls,buildLimit,burn,clamp,guns,products,sites} from './game.js'
 import {income} from './economy.js'
 import {layouts,maps,mirror,random,W} from './world.js'
 
@@ -92,16 +92,22 @@ export function bot(state,level=1){
  const tax=taxRate(p,skill)
  if(p.tax!==tax)act({type:'tax',n:tax})
 
- // Keep one working gun. Don't pay for idle replacements while short on
- // ammunition. Selecting a different type can change powder consumption.
- if(!p.slots.some(g=>g.hp)){
-  const cost=q=>q.price+(p.powder<burn({...p,selected:q.gun},1)?price('powder'):0)
-  const cheapest=offers.filter(q=>q.gun!==undefined).sort((a,b)=>cost(a)-cost(b))[0]
-  if(!buy(cheapest.id))return pass()
+ // Reject combinations that cannot afford a compatible round. If the
+ // only remaining rounds are clusters, prefer a working mortar.
+ const plans=resupply(p,offers).filter(q=>!q.cost||q.cost<=p.money)
+ if(!plans.length)return pass()
+ if(!plans.some(q=>q.owned)){
+  const best=plans.sort((a,b)=>a.cost-b.cost)[0]
+  const empty=p.slots.findIndex(g=>!g.hp)
+  if(empty>=0)act({type:'gun',n:empty})
+  if(!buy('gun'+best.type))return pass()
  }
  const working=[0,1,2,3].filter(i=>p.slots[i].hp)
- const loaded=working.filter(i=>burn({...p,selected:p.slots[i].type},1)<=p.powder)
- const slots=loaded.length?loaded:working
+ const viable=working.filter(i=>plans.some(q=>q.type===p.slots[i].type))
+ const ready=viable.filter(i=>usableAmmo(p,p.slots[i].type)>=0)
+ const choices=ready.length?ready:viable
+ const loaded=choices.filter(i=>burn({...p,selected:p.slots[i].type},1)<=p.powder)
+ const slots=loaded.length?loaded:choices
  let slot=slots[Math.floor(rand()*slots.length)]
  // Only the observed landing area matters. No score for hitting a room,
  // a gun or the king is available to the planner.
@@ -110,9 +116,9 @@ export function bot(state,level=1){
  if(p.last&&slots.includes(p.last.slot)&&rand()<(ranged?.68:.46))slot=p.last.slot
  if(slot!==p.slot)act({type:'gun',n:slot})
 
- const ammo=offers.filter(q=>q.ball!==undefined).sort((a,b)=>a.price/a.qty-b.price/b.qty)
+ const ammo=offers.filter(q=>q.ball!==undefined&&compatible(p.selected,q.ball)).sort((a,b)=>a.price/a.qty-b.price/b.qty)
  const powder=price('powder')
- if(!p.ammo.some(Boolean)){
+ if(usableAmmo(p,p.selected)<0){
   const cash=p.money-(p.powder<burn(p,1)?powder:0)
   const pack=ammo.find(q=>q.price<=cash)
   if(!pack||!buy(pack.id))return pass()
@@ -122,7 +128,7 @@ export function bot(state,level=1){
  const budget=income(p)
  if(p.powder<burn(p,6)&&(budget.money>0||budget.powder>0))return pass()
 
- const stock=p.ammo.reduce((a,b)=>a+b,0)
+ const stock=ammo.reduce((n,q)=>n+p.ammo[q.ball],0)
  const reserve=(p.powder<burn(p,24)?powder:0)+(stock<3?ammo[0].price:0)+10
  const afford=id=>p.money>=price(id)+reserve
  if(!p.flag&&afford('flag'))buy('flag')
@@ -156,7 +162,7 @@ export function bot(state,level=1){
   if(b)act({type:'place',x:b.x,y:b.y})
  }
 
- let ball=p.ammo[0]?0:p.ammo.findIndex(Boolean)
+ let ball=usableAmmo(p,p.selected)
  if(p.last&&rand()<skill.special+Math.min(.22,s.round*.012)){
   const specials=ammo.filter(q=>q.ball&&q.ball!==p.last.ball&&(p.ammo[q.ball]||afford(q.id)))
   // After ranging in, favour a wall breach, unless the market is dear.

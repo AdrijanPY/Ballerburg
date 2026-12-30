@@ -7,7 +7,7 @@ import {initUI,$,all,svg} from './ui.js'
 import {icon} from './art.js'
 import {W,H,layouts,maps,mirror} from './world.js'
 import {draw} from './scene.js'
-import {newGame,apply,bot,integrity,allowed,clamp,products,sites,target,center,gunKey,
+import {compatible,gunFor,newGame,apply,bot,integrity,allowed,clamp,products,sites,target,center,gunKey,
  guns,balls,kings,cap,buildLimit,burn,problem,names,ammoDetails,income} from './game.js'
 import {wake,report,impact,separate,silence,durationFor,emit,rubble,step,burst} from './effects.js'
 import {connect,generate} from './network.js'
@@ -354,12 +354,20 @@ function select(type){
  const hint=gun?'':'<p>'+(hits===1?'Eine ganze Kugel zerstört jedes Geschütz mit einem Volltreffer.':(hits===2?'Zwei':hits)+' Volltreffer mit ganzen Kugeln zerstören ein Geschütz. Eine Reparatur setzt den Schaden zurück.')+'</p>'
  panel(gun?'Geschütz wählen':'Munition wählen',hint+'<div class="list">'+elements.map((el,i)=>{
   const a=gun?guns[el.type]:el
+  const other=!gun&&!compatible(p.selected,i)
+  const slot=other?gunFor(p,i):-1
+  const desc=gun?a.desc+' '+a.range.join('–')+'°':other&&slot<0?'Nur mit Mörser. Zum Geschützmarkt.':other&&p.ammo[i]?'Zum Mörser auf Platz '+(slot+1)+' wechseln und laden.':ammoDetails(i,state.rules)
   const value=gun?percent(p,i)+' %':p.ammo[i]+' Stk.'
   return '<button data-n="'+i+'" class="row '+((gun?p.slot:p.ball)===i?'chosen':'')+'">'+
-   (gun?img('cannon'):'<img alt="" src="'+ammoPic(i)+'">')+'<span><b>'+(gun?(i+1)+' · ':'')+a.name+'</b><small>'+(gun?a.desc+' '+a.range.join('–')+'°':ammoDetails(i,state.rules))+'</small></span><strong>'+value+'</strong></button>'
+   (gun?img('cannon'):'<img alt="" src="'+ammoPic(i)+'">')+'<span><b>'+(gun?(i+1)+' · ':'')+a.name+'</b><small>'+desc+'</small></span><strong>'+value+'</strong></button>'
  }).join('')+'</div><div class="actions">'+btn('toMarket','Zum Markt')+'</div>')
  all('.row').forEach(b=>b.onclick=()=>{
   const n=+b.dataset.n
+  if(!gun&&!compatible(p.selected,n)){
+   const slot=gunFor(p,n)
+   if(slot<0)return market(1)
+   if(p.ammo[n]&&!action({type:'gun',n:slot}))return
+  }
   if(action({type,n})&&(!gun||p.gun))close()
   else market(gun?1:0)
  })
