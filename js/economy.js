@@ -4,11 +4,17 @@ import {defaults} from './rules.js'
 export const limits={credit:defaults.credit,population:defaults.minPop,siege:defaults.siege,capacity:defaults.capacity,maxTax:defaults.maxTax}
 const bound=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
 
-// Small increases are easy to bear. Beyond 30% the same increase puts
-// twice as much pressure on morale. The host can scale the entire curve.
+// Preserve the old relief at 15% and below and the crisis rates from 40%.
+// Between those rates, 20% holds the starting mood and 28% leads to
+// gradual emigration. The host's stress setting scales both effects.
 export function taxMorale(tax,r=defaults){
  const load=tax*r.taxStress/100
- return Math.max(0,Math.round(100-.5*load-Math.max(0,load-20)-1.5*Math.max(0,load-30)))
+ if(load<=15)return Math.round(100-.5*load)
+ if(load<=20)return Math.round(75+3.5*(20-load))
+ if(load<=24)return Math.round(75-(load-20))
+ if(load<=28)return Math.round(71-3*(load-24))
+ if(load<=40)return Math.round(59-14*(load-28)/12)
+ return Math.max(0,Math.round(45-3*(load-40)))
 }
 
 export function income(p,tax=p.tax){
@@ -26,10 +32,13 @@ export function income(p,tax=p.tax){
  // Round toward the target so morale cannot get stuck a point away from
  // the immigration or emigration threshold when tax rates change.
  // A meaningful tax cut offers quick relief even late in a siege.
- const relief=gap>0?bound((30-tax*r.taxStress/100)/15,0,1):0
+ const load=tax*r.taxStress/100
+ const relief=gap>0?bound((30-load)/15,0,1):0
  const recovery=Math.sign(gap)*Math.ceil(Math.abs(gap)*(.3+.25*relief))
  const mood=bound(p.mood+recovery-(cash<0?r.debtMood:0),0,100)
- const arrivals=mood>=70?Math.round((2+(mood-70)/6)*r.growth/100):0
+ // Even after a festival, higher taxes make the town less attractive.
+ const potential=Math.min(2+(mood-70)/6,Math.max(1,22-load))
+ const arrivals=mood>=70?Math.round(potential*r.growth/100):0
  const departures=mood<60?Math.ceil((60-mood)*.002*p.population*r.migration/100):0
  const population=bound(p.population+arrivals-departures,0,r.capacity)
  const powder=Math.round(p.mill*r.millYield*workforce*(p.ruler===1?.75:1))

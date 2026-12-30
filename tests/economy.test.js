@@ -9,7 +9,7 @@ function turns(s,n){
 
 test('Moderate taxes support the opening treasury and attract residents immediately',()=>{
  const p=newGame().players[0]
- for(const tax of [10,15,20,25,30]){
+ for(const tax of [10,15,18,19]){
   const a=income(p,tax)
   assert.ok(a.money>0&&a.mood>=p.mood&&a.migration>=3)
  }
@@ -17,6 +17,45 @@ test('Moderate taxes support the opening treasury and attract residents immediat
  assert.deepEqual([a.taxes,a.upkeep,a.money,a.population,a.mood],[33,18,15,205,85])
  assert.equal(income(p,20).taxes,44)
  assert.ok(taxMorale(40)<60)
+})
+
+test('Standard tax holds morale and higher rates slow immigration before emigration',()=>{
+ const p=newGame().players[0]
+ for(const [tax,mood,growth] of [[19,77,3],[20,75,2],[21,74,1],[24,73,1],[25,72,1],[28,70,1]]){
+  const a=income(p,tax)
+  assert.deepEqual([a.mood,a.migration],[mood,growth])
+ }
+ assert.equal(forecast(p,20,10).population,220)
+ assert.equal(forecast(p,24,10).population,210)
+ const high=forecast(p,25,10)
+ assert.deepEqual([high.population,high.mood],[202,68])
+ for(let tax=1;tax<=100;tax++)assert.ok(taxMorale(tax)<=taxMorale(tax-1))
+})
+
+test('A short levy at 28% funds purchases, a prolonged one costs residents',()=>{
+ const s=newGame({rules:{tax:28}}),p=s.players[0]
+ assert.ok(income(p).money>income(p,20).money)
+ const prediction=forecast(p)
+ turns(s,5)
+ assert.equal(p.mood,prediction.mood)
+ assert.equal(p.population,prediction.population)
+ assert.equal(p.mood,60)
+ assert.equal(income(p).migration,-1)
+ turns(s,5)
+ assert.deepEqual([p.population,p.mood],[196,59])
+ assert.ok(apply(s,{type:'tax',n:15}))
+ turns(s,1)
+ assert.ok(p.mood>=70&&p.population>196)
+})
+
+test('Host tax stress scales the effect on growth as well as morale',()=>{
+ const normal=newGame().players[0]
+ for(const [taxStress,tax] of [[0,0],[50,10],[100,20],[120,24],[140,28]]){
+  const custom=newGame({rules:{taxStress}}).players[0]
+  const a=forecast(custom,20),b=forecast(normal,tax)
+  assert.deepEqual([a.mood,a.population],[b.mood,b.population])
+  assert.equal(income(custom).taxes,44)
+ }
 })
 
 test('Population can still grow in round 20 and stops at the configured capacity',()=>{
