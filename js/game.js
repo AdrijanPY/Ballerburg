@@ -1,3 +1,4 @@
+import {ledger,defenses,recordShot} from './stats.js'
 import {defaults,normalize} from './rules.js'
 import {newMarket,quote,demand,recordPurchase,reprice} from './market.js'
 import {income,settle} from './economy.js'
@@ -55,7 +56,7 @@ export function newGame({map=0,royal=false,rulers=[0,1],seed=1,rules}={}){
   if(p.ruler===2)ammo.splice(0,4,ammo.reduce((a,b)=>a+b),0,0,0)
   const slots=[r.slot0,r.slot1,r.slot2,r.slot3].map(type=>type===3?{type:0,hp:0}:{type,hp:cap(p)})
   Object.assign(p,{rules:r,ammo,slots,startBlocks:p.blocks.length,flag:!!r.flag,money:r.money,stones:r.stones,powder:r.powder,
-   population:r.population,mood:r.mood,tax:r.tax,siege:0,festival:false,mine:r.mine,mill:r.mill,quarry:r.quarry,placed:0,
+   stats:ledger(r.population),population:r.population,mood:r.mood,tax:r.tax,siege:0,festival:false,mine:r.mine,mill:r.mill,quarry:r.quarry,placed:0,
    angle:45,charge:9,ball:Math.max(0,ammo.findIndex(Boolean)),last:null})
   selectGun(p,slots[2].hp?2:Math.max(0,slots.findIndex(g=>g.hp)))
   return p
@@ -113,6 +114,7 @@ function buy(s,p,id){
  if(!a||!a.price||a.price>p.money||a.max)return false
  recordPurchase(s,a)
  p.money-=a.price
+ p.stats.purchases+=a.price
  if(a.gun!==undefined){
   p.slots[p.slot]={hp:cap(p),type:a.gun}
   selectGun(p,p.slot)
@@ -158,7 +160,7 @@ function trace(s,ammo,start){
  let {x,y,vx,vy,t}=start
  const r=s.rules,enemy=s.players[1-s.active]
  const path=[],through=[],limit=5000
- let split=null
+ let split=null,pierced=null
  const dt=1/120
  let hit=null
  for(;t<limit;t++){
@@ -181,13 +183,13 @@ function trace(s,ammo,start){
    if(q.b&&through.includes(q.b))continue
    // The final stone breaks at impact. Only the preceding stones are pierced.
    if(q.b&&ammo.breaker&&r.walls&&through.length+1<r.depth){
-    through.push(q.b);vx*=.85;vy*=.85
+    pierced=q.i;through.push(q.b);vx*=.85;vy*=.85
    }else{hit=q;break}
   }
  }
  path.push({x,y})
  const v=Math.hypot(vx,vy)
- return {path,hit,x,y,through,split,ticks:t-start.t,direction:{x:vx/v,y:vy/v},energy:clamp(ammo.mass*(vx*vx+vy*vy)/23500,.28,1.7)}
+ return {path,hit,x,y,through,pierced,split,ticks:t-start.t,direction:{x:vx/v,y:vy/v},energy:clamp(ammo.mass*(vx*vx+vy*vy)/23500,.28,1.7)}
 }
 export function problem(p,charge=p.charge,ball=p.ball){
  if(!p.gun)return 'Geschütz zerstört – im Markt ersetzen'
@@ -316,7 +318,12 @@ function next(s,events){
  const r=s.rules
  s.turn++;s.active=1-s.active;s.round=Math.floor(s.turn/2)+1
  const p=s.players[s.active]
- if(s.turn>=2)settle(p)
+ if(s.turn>=2){
+  const balance=settle(p)
+  p.stats.revenue+=balance.taxes+balance.gold
+  p.stats.upkeep+=balance.upkeep
+  p.stats.population.push(p.population)
+ }
  if(s.turn%2===0&&(s.round-1)%r.interval===0){
   reprice(s)
   if(r.volatility)events.push({msg:'Neue Marktpreise'})
@@ -351,7 +358,7 @@ export function apply(s,a){
    if(b)b.hp=1
    else p.blocks.push(site)
    demand(s,'stones',1);demand(s,'wood',.09)
-   p.stones--;p.placed++;break
+   p.stones--;p.placed++;p.stats.placed++;break
   }
   case 'pass':events.push({msg:names[p.i]+' setzt aus'});next(s,events);break
   case 'shoot':{
@@ -361,15 +368,18 @@ export function apply(s,a){
    shot=flight(s,p.angle,p.charge,p.ball)
    shot.explosive=p.ball===1
    p.last={slot:p.slot,angle:p.angle,charge:p.charge,wind:p.flag?s.wind:null,ball:p.ball,x:Math.round(shot.x),y:Math.round(shot.y)}
-   demand(s,'powder',burn(p,p.charge))
+   const used=burn(p,p.charge)
+   demand(s,'powder',used)
    demand(s,'ball'+p.ball,1)
    demand(s,'guns',.12)
-   p.powder-=burn(p,p.charge);p.ammo[p.ball]--
+   p.powder-=used;p.ammo[p.ball]--
+   const before=s.players.map(defenses)
    if(shot.split){
     scatter(s,p,shot,events)
     const mean=key=>Math.round(shot.fragments.reduce((total,q)=>total+q[key],0)/shot.fragments.length)
     p.last.x=mean('x');p.last.y=mean('y')
    }else resolveImpact(s,p,shot,balls[p.ball],events)
+   shot.losses=recordShot(s.players,p,shot,before,used)
    next(s,events);break
   }
   default:return null

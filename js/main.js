@@ -1,3 +1,4 @@
+import {scoreboard} from './results.js'
 import {marketInfo,changeLabel,warning,budgetPanel,project,supplyWarning} from './budget.js'
 import {defaults,presetName} from './rules.js'
 import {ruleSummary,editRules,thumbnail} from './custom.js'
@@ -61,6 +62,13 @@ function updateAim(){
  state.angle=playing().angle
  const reason=problem(p)
  $('#fire').title=reason||'Schießen (Leertaste)'
+ if(state.winner!==null){
+  $('#fire').disabled=false
+  $('#fire').title='Statistik erneut öffnen'
+  $('#fire span').textContent='Statistik'
+  $('#fire i').innerHTML=svg('book')
+  return
+ }
  $('#fire span').textContent=building?'Fertig':reason?'Markt':'Feuer!'
 }
 function updateAlerts(p,turn){
@@ -161,6 +169,7 @@ function finish(result){
  if(state.winner!==null)win()
 }
 function fire(){
+ if(state.winner!==null)return win()
  if(!myTurn()||dialog.open)return
  if(building)return build()
  const p=user(),reason=problem(p)
@@ -459,7 +468,11 @@ function win(){
   population:who+' hat nur noch '+state.players[1-i].population+' Einwohner. Die Burg wurde aufgegeben.',
   siege:who+' konnte '+state.rules.siege+' Züge in Folge keinen Schuss mehr finanzieren und kapituliert.'
  }[state.reason]
- panel((mode==='local'?names[i]+' siegt!':i===side()?'Sieg!':'Niederlage'),'<div class="lobby">'+img('shield',i)+'<h3>Runde '+state.round+'</h3><p>'+reason+'</p></div><div class="actions">'+btn('again','Neues Spiel',true)+'</div>','end')
+ const title=mode==='local'?'Spielende':i===side()?'Sieg!':'Niederlage'
+ panel(img('crown')+title,scoreboard(state,mode,side(),reason)+
+  '<div class="actions">'+btn('battlefield','Spielfeld')+btn('again','Neues Spiel',true)+'</div>','end')
+ dialog.scrollTop=0
+ on('#battlefield',close)
  on('#again',newMenu)
 }
 function playCPU(){
