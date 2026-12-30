@@ -23,7 +23,7 @@
  <div id="scores">
   <div class="score"><img data-icon="shield" alt=""><div><div class="name"><span>Falkenstein</span><small>DU</small></div><div class="health"><div><b></b></div><span>100%</span></div></div></div>
   <div id="weather"><div>Runde <span id="round">1</span></div><div id="wind"><i data-svg="wind"></i><span>3,2 m/s</span><i data-svg="arrow"></i></div></div>
-  <div class="score red"><img data-icon="shield" data-team="1" alt=""><div><div class="name"><span>Rotfels</span><small>CPU</small></div><div class="health"><div><b></b></div><span>100%</span></div></div></div></div>
+  <div class="score red"><button id="cpuReport" aria-label="Haushalt und letzter Zug der CPU" title="CPU-Haushalt öffnen" hidden></button><img data-icon="shield" data-team="1" alt=""><div><div class="name"><span>Rotfels</span><small>CPU</small></div><div class="health"><div><b></b></div><span>100%</span></div></div></div></div>
  </div>
  <div id="alerts" role="status"></div>
  <div id="toast" role="status"></div>
@@ -45,7 +45,7 @@
   <div class="select"><label for="gun">Geschütz</label><button id="gun"><img data-icon="cannon" alt=""><span>Feldkanone</span><i data-svg="down"></i></button></div>
   <div class="select"><label for="ammo">Munition</label><button id="ammo"><img data-icon="ball" alt=""><span>Vollkugel</span><em>4</em><i data-svg="down"></i></button></div>
   <div class="slider"><label for="angle">Winkel<output id="degrees">45°</output></label><div><button aria-label="Winkel verringern">−</button><input id="angle" type="range" min="5" max="85" value="45"><button aria-label="Winkel erhöhen">+</button></div></div>
-  <div class="slider"><label for="charge">Schießpulver<output id="kg">9 kg</output></label><div><button aria-label="Pulver verringern">−</button><input id="charge" type="range" min="1" max="20" value="9"><button aria-label="Pulver erhöhen">+</button></div></div>
+  <div class="slider"><label for="charge">Pulver<output id="kg">9 kg</output></label><div><button aria-label="Pulver verringern">−</button><input id="charge" type="range" min="1" max="20" value="9"><button aria-label="Pulver erhöhen">+</button></div></div>
   <button id="fire"><i data-svg="target"></i><span>Feuer!</span></button>
  </div>
 </footer>

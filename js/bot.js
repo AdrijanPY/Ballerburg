@@ -143,8 +143,9 @@ export function bot(state,level=1){
   const best=improvements.sort((a,b)=>b.value-a.value)[0]
   if(best)buy(best.id)
  }
- if(working.length<3&&rand()<.5&&afford('gun0')){
-  const empty=p.slots.findIndex(g=>!g.hp)
+ if(working.length<3&&rand()<(working.length===1?.6:skill.repair*.65)&&afford('gun0')){
+  const vacant=[0,1,2,3].filter(i=>!p.slots[i].hp)
+  const empty=vacant[Math.floor(rand()*vacant.length)]
   act({type:'gun',n:empty})
   buy('gun0')
   act({type:'gun',n:slot})

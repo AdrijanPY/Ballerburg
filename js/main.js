@@ -15,6 +15,7 @@ const canvas=$('#scene'),ctx=canvas.getContext('2d'),dialog=$('dialog')
 canvas.width=W;canvas.height=H
 const makeSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 let config={rules:defaults,map:0,royal:false,rulers:[0,1],seed:makeSeed()},draft,mode='cpu',level=1,service=0
+let cpuTurn=null
 let state=newGame(config),room,pending,building=false,anim=null,autoAt=0,onlineReady=false
 let muted=false,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
 let fx={debris:[]},inbox=[],toastTimer,screen='',previous=0
@@ -40,6 +41,7 @@ function view(n){
 all('#views button').forEach((b,i)=>b.onclick=()=>view(i))
 function reset(kind,cfg,difficulty=level){
  view(1);$('main').classList.remove('firing');mode=kind;config=cfg;level=difficulty
+ cpuTurn=null
  state=newGame(cfg);anim=null;inbox=[];building=false;fx={debris:[]}
  if(kind!=='online'){room?.close();room=null}
  close();toast('');sync()
@@ -79,6 +81,7 @@ function sync(){
  const p=user(),turn=myTurn()
  $('#rule').textContent=(state.royal?'Königsduell':'Classic')+(presetName(state.rules)==='Standard'?'':' *')
  $('#opponent').textContent=({cpu:'Gegen CPU',local:'Lokal',online:'Online'})[mode]
+ $('#cpuReport').hidden=mode!=='cpu'
  $('#round').textContent=state.round
  $('main').dataset.sky=maps[state.map].sky
  const wind=state.wind
@@ -101,6 +104,7 @@ function sync(){
  $('#turn span').textContent=building?'Bauen · '+(buildLimit(p)-p.placed):anim?'Im Flug':state.winner!==null?'Spielende':
   mode==='online'&&!onlineReady?'Verbinde …':mode==='local'?'Spieler '+(state.active+1):turn?'Dein Zug':mode==='cpu'?'CPU am Zug':'Gegner am Zug'
  $('#gun span').textContent=(p.slot+1)+' · '+guns[p.selected].name
+ $('#ammo').classList.toggle('cluster',p.ball===2)
  $('#ammo span').textContent=balls[p.ball].name;$('#ammo em').textContent=p.ammo[p.ball]
  $('#ammo img').src=ammoPic(p.ball)
  $('#build').innerHTML=img('hammer')+(building?'Fertig':'Bauen')
@@ -129,7 +133,7 @@ function action(a,remote=false){
   anim={before,result,ticks,start:performance.now(),duration:durationFor(ticks/3+1,reduced),landed:0}
   if(!muted)report(p)
   $('main').classList.add('firing')
-  if(!reduced)emit(fx,path[0].x,path[0].y,18,true)
+  if(!reduced)emit(fx,shot.path[0].x,shot.path[0].y,18,true)
   $('#tip').hidden=true
   all('#controls button,#controls input,.tools button,#economy').forEach(el=>el.disabled=true)
   $('#turn span').textContent='Im Flug'
@@ -202,8 +206,7 @@ function tick(t){
   fx.recoil=reduced?0:Math.max(0,1-(t-start)/230)
   if(elapsed>=ticks)finish(result)
  }else if(mode==='cpu'&&state.active===1&&state.winner===null&&!dialog.open&&t>autoAt){
-  const actions=bot(state,level)
-  for(let a of actions)action(a,true)
+  playCPU()
  }else if(mode==='online'&&inbox.length&&state.active!==side()&&state.winner===null){
   action(inbox.shift(),true)
  }
@@ -459,6 +462,37 @@ function win(){
  panel((mode==='local'?names[i]+' siegt!':i===side()?'Sieg!':'Niederlage'),'<div class="lobby">'+img('shield',i)+'<h3>Runde '+state.round+'</h3><p>'+reason+'</p></div><div class="actions">'+btn('again','Neues Spiel',true)+'</div>','end')
  on('#again',newMenu)
 }
+function playCPU(){
+ const p=playing()
+ cpuTurn={round:state.round,start:p.money,orders:[]}
+ for(const a of bot(state,level)){
+  const item=a.type==='buy'?products(state,p).find(q=>q.id===a.id):null
+  const spent=a.type==='shoot'?burn(p,a.charge):0
+  if(!action(a,true))continue
+  if(item)cpuTurn.orders.push([item.title,'−'+item.price+' Gold'])
+  if(a.type==='place')cpuTurn.orders.push(['Mauer repariert','−1 Ziegel'])
+  if(a.type==='shoot')cpuTurn.orders.push([balls[p.ball].name+' · '+a.angle+'°','−'+spent+' kg Pulver'])
+  if(a.type==='pass')cpuTurn.orders.push(['Zug ausgesetzt',''])
+ }
+}
+function cpuBudget(){
+ if(mode!=='cpu'||anim)return
+ const p=state.players[1],next=income(p)
+ const line=(name,value)=>'<div><span>'+name+'</span><b>'+value+'</b></div>'
+ const sign=n=>(n>0?'+':'')+n
+ panel('CPU · '+(state.royal?kings[p.ruler].name:names[1]),
+  '<div class="cpuBudget"><div class="vitals">'+line('Gold',money(p.money))+line('Einwohner',p.population)+line('Stimmung',p.mood+' %')+'</div>'+
+  '<h3>Vorräte</h3><div class="stock">'+line(img('powder')+' Pulver',p.powder+' kg')+line(img('brick')+' Ziegel',p.stones)+
+  balls.map((a,i)=>line('<img alt="" src="'+ammoPic(i)+'"> '+a.name,p.ammo[i])).join('')+'</div>'+
+  '<h3>Nächste Abrechnung</h3>'+line('Steuern · '+p.tax+' %','+'+next.taxes+' Gold')+
+  line('Goldmine · Stufe '+p.mine,'+'+next.gold+' Gold')+line('Unterhalt','−'+next.upkeep+' Gold')+
+  line('Bilanz pro Zug',sign(next.money)+' Gold')+line('Produktion','+'+next.powder+' kg · +'+next.stones+' Ziegel')+
+  (cpuTurn?'<h3>Letzter Zug · Runde '+cpuTurn.round+'</h3>'+line('Vor Einkäufen',cpuTurn.start+' Gold')+
+   cpuTurn.orders.map(q=>line(...q)).join(''):'<p>Die CPU hat noch keinen Zug gespielt.</p>')+
+  '</div><div class="actions">'+btn('backGame','Zurück',true)+'</div>')
+ on('#backGame',close)
+}
+on('#cpuReport',cpuBudget)
 function settings(){
  panel('Einstellungen','<h3>Animationen</h3>'+choices('motion',['Normal','Reduziert'],+reduced)+
  '<p>'+maps[state.map].name+' · '+maps[state.map].title+'</p>'+ruleSummary(state.rules,false)+
@@ -477,6 +511,7 @@ on('#guide',()=>panel('Spielanleitung','<h3>Ziel</h3><p>Triff den König unten i
  '<h3>Steuern und Nachschub</h3><p>Tippe auf die Einwohner oder öffne Markt → Wirtschaft. Ziehe am Steuerregler. Die Bilanz zeigt den nächsten Zug, die Vorschau den langfristigen Effekt. Unter 60 % Zufriedenheit wandern Einwohner ab. Dann sinken Steuereinnahmen und Produktion.</p>'+
  '<p>'+(state.rules.volatility?'Die Marktpreise reagieren alle '+state.rules.interval+' Runden auf Käufe und Verbrauch beider Seiten.':'Die Marktpreise sind fest.')+' Ein günstiger Vorrat hilft, birgt aber bei einem Lagertreffer mehr Risiko. Beim Aussetzen läuft dein Haushalt weiter.</p>'+
  '<h3>Wirtschaftliche Niederlage</h3><p>'+(state.rules.economic?'Bei '+state.rules.credit+' Gold Schulden oder höchstens '+state.rules.minPop+' Einwohnern verlierst du. Ebenso, wenn du zu Beginn von '+state.rules.siege+' eigenen Zügen in Folge weder schießen noch den fehlenden Nachschub bezahlen kannst. Freiwilliges Aussetzen zählt nicht.':'In dieser Partie entscheidet allein der Königstreffer.')+'</p>'+
+ '<h3>Gegen die CPU</h3><p>Die CPU schätzt den Schuss und korrigiert nach dem Einschlag. Tippe auf das rote Wappen für ihren Haushalt, Vorräte und letzte Einkäufe.</p>'+
  '<h3>Online</h3><p>Öffnet oben das Spielmenü und wählt Online. Einer erstellt eine Lobby, der andere tritt mit dem Code beim gleichen Dienst bei. Lasst beide Tabs geöffnet.</p>'))
 on('#economy',()=>market(2));on('#settings',settings);on('#mode',newMenu);on('#market',()=>market())
 on('#gun',()=>select('gun'));on('#ammo',()=>select('ball'))

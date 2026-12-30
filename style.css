@@ -69,6 +69,7 @@ output{color:var(--gold);text-transform:none;font-size:1.48em;letter-spacing:0}
 .select img{width:2.3em;max-height:2.1em}
 #ammo img{width:1.7em}
 #ammo em{font-size:.82em;font-style:normal;background:#121c30;color:#c9d5e7;border-radius:5px;padding:.15em .4em}
+#ammo.cluster{gap:.3em;padding-inline:.48em}#ammo.cluster span{font-size:.9em}
 .slider>div{display:flex;align-items:center;gap:.75em}
 .slider button{width:1.64em;height:1.64em;padding:0;font-size:1.28em;flex-shrink:0;border-radius:7px}
 input[type=range]{flex:1;min-width:0;margin:0;appearance:none;border-radius:1em;height:9px;background:linear-gradient(90deg,#ffbd39 var(--value,50%),#394761 0);box-shadow:0 2px #0a0e1b,inset 0 2px #0001}
@@ -429,4 +430,38 @@ main.firing #alerts{display:none}
 @media(min-width:541px) and (min-height:541px) and (max-height:759px){
  dialog:has(#kinds) h3{margin-top:10px}
  dialog:has(#kinds) .heading{padding-block:8px}
+}
+#kg{white-space:nowrap}
+.red{position:relative}
+#cpuReport{position:absolute;inset:0;z-index:1;pointer-events:auto;border:0;background:none;box-shadow:none}
+#cpuReport[hidden],.firing #cpuReport{display:none}
+.red:has(#cpuReport:not([hidden])) small::after{content:' ↗'}
+.red:has(#cpuReport:hover){border-color:var(--gold)}
+.cpuBudget>div:not(.vitals,.stock),.cpuBudget .stock>div{display:flex;align-items:center;justify-content:space-between;padding:6px 0;gap:5px;border-bottom:1px solid var(--line);font-size:.94em}
+.cpuBudget span{color:#c5d4eb}
+.cpuBudget .stock{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}
+.cpuBudget .stock img{width:1.2em;height:1.2em;vertical-align:middle;margin-right:3px}
+@media(max-width:390px){
+ #ammo img{display:none}
+ #ammo{padding:0 5px;gap:4px;font-size:.92em}
+ .cpuBudget .stock{font-size:.86em;gap:2px 9px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ #kg{font-size:1.12em}
+}
+@media(orientation:portrait) and (max-height:680px){
+ header{flex-wrap:nowrap;padding-block:5px}
+ header .brand{display:none}
+ #mode{order:0;width:auto;height:32px;padding-inline:6px;gap:5px}
+ #mode i:first-child{display:none}
+ #toolbar{padding-block:5px;gap:4px}
+ #views{padding-block:4px}
+ #views button{height:32px}
+ #controls{padding-block:6px max(8px,env(safe-area-inset-bottom));gap:6px 8px}
+ #controls label{margin-bottom:3px}
+ .slider>div,.slider button,.select button{height:36px}
+ #fire{height:42px}
+ .tools button{height:32px}
+ #scores{top:6px}
+ main{height:calc(51vw + 50px)}
 }
