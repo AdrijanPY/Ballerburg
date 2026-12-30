@@ -18,7 +18,7 @@ export const sections=[
  ]],
  ['Bewaffnung','cannon','Jeder Platz kann ein anderes Geschütz tragen. Leere Plätze lassen sich im Markt bestücken.',[
   ['ammo0','Vollkugeln',4,0,100],['ammo1','Sprengkugeln',1,0,100],
-  ['ammo2','Brandkugeln',0,0,100],['ammo3','Brecher',0,0,100],
+  ['ammo2','Clusterbomben',0,0,100],['ammo3','Brecher',0,0,100],
   ...[0,1,2,0].map((gun,i)=>['slot'+i,'Platz '+(i+1),gun,armament])
  ]],
  ['Zerstörung','brick','100 % entspricht der normalen Wirkung. Bei 0 % bleibt das jeweilige Material intakt. Volltreffer auf den König entscheiden das Duell.',[
@@ -30,10 +30,10 @@ export const sections=[
   ['oneShot','Brecher · Sofortzerstörung von Geschützen',1,yes],
   ['build','Ziegel pro Zug',6,0,40]
  ]],
- ['Kugeln & Feuer','ball','Der Schaden jeder Sorte wirkt zusätzlich zum allgemeinen Kugelschaden. Ein Brand wandert am Zugende der betroffenen Burg zum nächsten Stein.',[
-  ...['Vollkugel','Sprengkugel','Brandkugel','Brecher'].map((name,i)=>percent('power'+i,name+' · Schaden',10,300)),
-  ['fireTurns','Brenndauer',3,0,8,'Züge'],['spread','Ausbreitung',10,0,25,'px'],
-  percent('heat','Brandschaden',10,250),['fireMood','Stimmungsverlust bei Feuer',2,0,10],['quench','Löschen pro Brand',2,0,10,'Ziegel']
+ ['Kugelwirkung','ball','Der Schaden jeder Sorte wirkt zusätzlich zum allgemeinen Kugelschaden. Clusterbomben teilen sich beim Anflug auf die gegnerische Burg. Der Wind wirkt auf jede Teilkugel einzeln.',[
+  ...['Vollkugel','Sprengkugel','Clusterbombe','Brecher'].map((name,i)=>percent('power'+i,name+' · Schaden',10,300)),
+  ['fragments','Teilkugeln',4,3,4],['fan','Streuung',100,40,170,'%'],
+  ['split','Öffnung vor der Burg',100,40,130,'px']
  ]],
  ['Wind & Flug','flag','Wind, Schwerkraft und Luftwiderstand beeinflussen die Flugbahn.',[
   percent('wind','Windstärke'),percent('gust','Böen'),percent('lift','Auf- und Fallwind'),
@@ -61,7 +61,7 @@ export const sections=[
  ['Weltmarkt','powder','Bei 0 % Preisschwankung gelten feste Preise. Eine Packung enthält drei Vollkugeln oder je eine Spezialkugel.',[
   ['interval','Preiswechsel alle',3,1,12,'Runden'],percent('volatility','Preisschwankung'),
   cost('pricePowder','20 kg Pulver',39),cost('priceStones','6 Ziegel',24),
-  ...['3 Vollkugeln','Sprengkugel','Brandkugel','Brecher'].map((label,i)=>cost('priceBall'+i,label,[27,24,18,31][i])),
+  ...['3 Vollkugeln','Sprengkugel','Clusterbombe','Brecher'].map((label,i)=>cost('priceBall'+i,label,[27,24,29,31][i])),
   cost('priceFlag','Windfahne',45),cost('priceFestival','Stadtfest',32)
  ]],
  ['Baupreise','hammer','Der Zuschlag erhöht den Kaufpreis jeder weiteren Betriebsstufe. Die Reparatur kostet einen Anteil des beschädigten Geschützes.',[

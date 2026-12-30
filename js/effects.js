@@ -40,11 +40,14 @@ export function report(p){
  const weight=p.charge/20
  play('cannon',.69+.31*weight,[.93,.78,1.06][p.selected]-.06*weight,p.i?.32:-.32)
 }
+export function separate(x){
+ play('impactstone',.43,1.62,(x/960-.5)*.8)
+}
 export function impact(result){
  const hit=result.shot
  if(!hit||!result.events.some(e=>e.radius))return
  const pan=(hit.x/960-.5)*.8
- play('impactstone',hit.hit?.72:.40,hit.hit?1:.82,pan)
+ play('impactstone',hit.events?.4:hit.hit?.72:.40,hit.events?1.17:hit.hit?1:.82,pan)
  if(result.events.some(e=>e.store))play('magazine',.88,.91,pan)
  else if(hit.explosive)play('magazine',.46,1.19,pan)
 }

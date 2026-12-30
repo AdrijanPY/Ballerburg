@@ -9,6 +9,12 @@ function saved(){
  try{
   const values=JSON.parse(localStorage.getItem(key))
   if(validRules(values))return values
+  // Keep previously saved local templates when a rule is added or retired.
+  if(values&&typeof values==='object'&&'fireTurns' in values){
+   const next=normalize(values)
+   if(values.priceBall2===18)next.priceBall2=defaults.priceBall2
+   return next
+  }
  }catch{} // Private browsing may disable local storage.
 }
 export function ruleSummary(r,edit=true){

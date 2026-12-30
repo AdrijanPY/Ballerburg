@@ -7,7 +7,7 @@ import {W,H,layouts,maps,mirror} from './world.js'
 import {draw} from './scene.js'
 import {newGame,apply,bot,integrity,allowed,clamp,products,sites,target,center,gunKey,
  guns,balls,kings,cap,buildLimit,burn,problem,names,ammoDetails,income} from './game.js'
-import {wake,report,impact,silence,durationFor,emit,step} from './effects.js'
+import {wake,report,impact,separate,silence,durationFor,emit,step} from './effects.js'
 import {connect,generate} from './network.js'
 
 initUI()
@@ -73,16 +73,7 @@ function updateAlerts(p,turn){
   notice.onclick=()=>market(2)
   alert.append(notice)
  }
- if(turn&&p.fires.length){
-  const q=state.rules.quench,need=p.stones<q
-  const button=document.createElement('button')
-  button.id='quench'
-  const count=p.fires.length>1?p.fires.length+' Brände':'Brand'
-  const left=p.fires[0].ttl
-  button.innerHTML=count+' · '+left+(left===1?' Zug':' Züge')+' · '+(need?'Ziegel kaufen':'Löschen')+' '+img('brick')+q
-  button.onclick=()=>need?market():action({type:'quench'})
-  alert.append(button)
- }
+
 }
 function sync(){
  const p=user(),turn=myTurn()
@@ -133,8 +124,9 @@ function action(a,remote=false){
   view(1)
   const p=before.players[before.active]
   before.angle=a.angle;p.angle=a.angle
-  const {path}=result.shot
-  anim={before,result,start:performance.now(),duration:durationFor(path.length,reduced)}
+  const shot=result.shot
+  const ticks=shot.ticks+(shot.fragments?.at(-1).ticks||0)
+  anim={before,result,ticks,start:performance.now(),duration:durationFor(ticks/3+1,reduced),landed:0}
   if(!muted)report(p)
   $('main').classList.add('firing')
   if(!reduced)emit(fx,path[0].x,path[0].y,18,true)
@@ -144,12 +136,15 @@ function action(a,remote=false){
  }else finish(result)
  return true
 }
+function hitEffects(shot,events){
+ if(!muted)impact({shot,events})
+ for(const event of events)if(event.radius&&!reduced)emit(fx,event.x,event.y,event.radius)
+}
 function finish(result){
- anim=null;fx.ball=null;fx.recoil=0
- const msg=result.events.filter(e=>e.msg).map(e=>e.msg)
- if(result.shot&&!muted)impact(result)
+ anim=null;fx.ball=null;fx.fragments=null;fx.recoil=0
+ const msg=[...new Set(result.events.filter(e=>e.msg).map(e=>e.msg))]
+ if(result.shot&&!result.shot.fragments)hitEffects(result.shot,result.events)
  $('main').classList.remove('firing')
- for(const event of result.events)if(event.radius&&!reduced)emit(fx,event.x,event.y,event.radius)
  if(result.shot||result.passed){
   const who=playing()
   if(who.money<0&&state.winner===null)msg.push('Schulden · '+Math.abs(who.money)+' Gold')
@@ -175,18 +170,34 @@ function build(){
  }else toast('')
  sync()
 }
+function position(shot,tick){
+ const pos=clamp(tick/3,0,shot.path.length-1),idx=Math.floor(pos)
+ const u=shot.path[idx],v=shot.path[idx+1]||u,f=pos-idx
+ return {x:u.x+(v.x-u.x)*f,y:u.y+(v.y-u.y)*f}
+}
+function animateCluster(shot,tick){
+ if(!fx.fragments){
+  fx.ball=null
+  if(!muted)separate(shot.x)
+  if(!reduced)emit(fx,shot.x,shot.y,11,true)
+ }
+ const parts=shot.fragments
+ while(anim.landed<parts.length&&parts[anim.landed].ticks<=tick){
+  const part=parts[anim.landed++]
+  hitEffects(part,part.events)
+  if(part.frame)Object.assign(anim.before,part.frame)
+ }
+ fx.fragments=parts.slice(anim.landed).map(part=>position(part,tick))
+}
 function tick(t){
  const dt=Math.min(.05,(t-previous)/1000);previous=t
  if(anim){
-  const {before,result,start,duration}=anim,progress=(t-start)/duration
-  const path=result.shot.path
-  if(progress>=1)finish(result)
-  else{
-   const pos=clamp(progress,0,1)*(path.length-1),idx=Math.floor(pos),fraction=pos-idx
-   const u=path[idx],v=path[idx+1]||u
-   fx.ball={x:u.x+(v.x-u.x)*fraction,y:u.y+(v.y-u.y)*fraction,fire:before.players[before.active].ball===2}
-   fx.recoil=reduced?0:Math.max(0,1-(t-start)/230)
-  }
+  const {before,result,start,duration,ticks}=anim,elapsed=clamp((t-start)/duration,0,1)*ticks
+  const shot=result.shot
+  if(shot.fragments&&elapsed>=shot.ticks)animateCluster(shot,elapsed-shot.ticks)
+  else fx.ball={...position(shot,elapsed),cluster:before.players[before.active].ball===2}
+  fx.recoil=reduced?0:Math.max(0,1-(t-start)/230)
+  if(elapsed>=ticks)finish(result)
  }else if(mode==='cpu'&&state.active===1&&state.winner===null&&!dialog.open&&t>autoAt){
   const actions=bot(state,level)
   for(let a of actions)action(a,true)
@@ -194,7 +205,8 @@ function tick(t){
   action(inbox.shift(),true)
  }
  step(fx,dt)
- const rise=!reduced&&fx.ball?Math.max(0,118-fx.ball.y):0
+ const focusY=fx.ball?.y??Math.min(...(fx.fragments||[]).map(q=>q.y))
+ const rise=reduced?0:Math.max(0,118-focusY)
  fx.rise=rise>0?rise:(fx.rise||0)*Math.exp(-dt*10)
  draw(ctx,anim?.before||state,reduced?0:t,fx)
  requestAnimationFrame(tick)
@@ -294,7 +306,7 @@ function select(type){
  const p=user(),gun=type==='gun'
  const elements=gun?p.slots:balls
  const hits=state.rules.gunHits
- const hint=gun?'':'<p>'+(hits===1?'Ein Volltreffer zerstört jedes Geschütz.':(hits===2?'Zwei':hits)+' Volltreffer zerstören ein Geschütz, auch mit verschiedenen Kugeln. Eine Reparatur setzt den Schaden zurück.')+'</p>'
+ const hint=gun?'':'<p>'+(hits===1?'Eine ganze Kugel zerstört jedes Geschütz mit einem Volltreffer.':(hits===2?'Zwei':hits)+' Volltreffer mit ganzen Kugeln zerstören ein Geschütz. Eine Reparatur setzt den Schaden zurück.')+'</p>'
  panel(gun?'Geschütz wählen':'Munition wählen',hint+'<div class="list">'+elements.map((el,i)=>{
   const a=gun?guns[el.type]:el
   const value=gun?percent(p,i)+' %':p.ammo[i]+' Stk.'
@@ -458,7 +470,7 @@ on('#guide',()=>panel('Spielanleitung','<h3>Ziel</h3><p>Triff den König unten i
  '<p>Die Pfeiltasten ändern Winkel und Ladung, die Leertaste feuert. Auf dem Handy siehst du im Querformat mehr Details.</p>'+
  '<h3>Geschütze und Mauern</h3><p>Volltreffer pro Geschütz ohne Reparatur · '+state.rules.gunHits+'. Die Kugelarten kannst du mischen. '+ammoDetails(3,state.rules)+' Unter Bauen kannst du gelbe Stellen mit Ziegeln schließen.</p>'+
  '<h3>Gelände und Taktik</h3><p>Fels bricht leichter als Mauerwerk. Sprengkugeln reißen breite Krater, Brecher graben tiefe Löcher. Beide Seiten können die neuen Schussbahnen nutzen. Die Fundamente bleiben stehen.</p>'+
- '<p>Triff die Windfahne, um die Windanzeige auszuschalten. Pulver und Munition explodieren getrennt.</p><h3>Brandkugeln</h3><p>'+ammoDetails(2,state.rules)+(state.rules.fireTurns?' Am Ende deines Zugs nimmt die Burg Brandschaden und verliert '+state.rules.fireMood+' Punkte Zufriedenheit. Lösche vorher einen Brand für '+state.rules.quench+' Ziegel. Es brennen höchstens zwei Stellen gleichzeitig.':'')+'</p>'+
+ '<p>Triff die Windfahne, um die Windanzeige auszuschalten. Pulver und Munition haben eigene Trefferzonen.</p><h3>Clusterbombe</h3><p>'+ammoDetails(2,state.rules)+' Jede Teilkugel fliegt mit dem Wind und trifft einzeln. Trifft die Bombe vorher einen Berg, bleibt sie geschlossen.</p>'+
  '<h3>Steuern und Nachschub</h3><p>Tippe auf die Einwohner oder öffne Markt → Wirtschaft. Ziehe am Steuerregler. Die Bilanz zeigt den nächsten Zug, die Vorschau den langfristigen Effekt. Unter 60 % Zufriedenheit wandern Einwohner ab. Dann sinken Steuereinnahmen und Produktion.</p>'+
  '<p>'+(state.rules.volatility?'Die Marktpreise reagieren alle '+state.rules.interval+' Runden auf Käufe und Verbrauch beider Seiten.':'Die Marktpreise sind fest.')+' Ein günstiger Vorrat hilft, birgt aber bei einem Lagertreffer mehr Risiko. Beim Aussetzen läuft dein Haushalt weiter.</p>'+
  '<h3>Wirtschaftliche Niederlage</h3><p>'+(state.rules.economic?'Bei '+state.rules.credit+' Gold Schulden oder höchstens '+state.rules.minPop+' Einwohnern verlierst du. Ebenso, wenn du zu Beginn von '+state.rules.siege+' eigenen Zügen in Folge weder schießen noch den fehlenden Nachschub bezahlen kannst. Freiwilliges Aussetzen zählt nicht.':'In dieser Partie entscheidet allein der Königstreffer.')+'</p>'+

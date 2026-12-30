@@ -13,13 +13,12 @@ export const guns=[
 export const balls=[
  {name:'Vollkugel',mass:1,power:.68,radius:11,crater:15,qty:3,desc:'Preiswert. Beschädigt eine kleine Stelle.',tint:'#c7d4e6'},
  {name:'Sprengkugel',mass:1.12,power:.9,radius:18,crater:24,qty:1,desc:'Trifft mehrere Steine und sprengt breite Krater.',tint:'#ff7948'},
- {name:'Brandkugel',mass:.91,power:.42,radius:10,crater:12,qty:1,desc:'Setzt die Burg in Brand und kann Pulver entzünden.',tint:'#ffcb28'},
+ {name:'Clusterbombe',mass:1.08,power:.68,radius:10,crater:13,qty:1,cluster:true,desc:'Teilt sich vor der Burg in kleine Kugeln.',tint:'#c798ff'},
  {name:'Brecher',mass:1.26,power:.95,radius:9,crater:13,qty:1,breaker:true,drill:32,
   desc:'Durchschlägt Mauerwerk und gräbt tiefe Löcher.',tint:'#64d0ff'}
 ]
 export function ammoDetails(i,r){
- if(i===2&&r.fireTurns)return 'Brennt '+r.fireTurns+' '+(r.fireTurns===1?'Zug':'Züge')+'. '+(r.spread?'Zieht mit dem Wind weiter und kann Pulver entzünden.':'Kann Pulver entzünden.')
- if(i===2)return 'Leichte Kugel ohne Nachbrand.'
+ if(i===2)return 'Zerfällt vor der Burg in '+r.fragments+' schwächere Kugeln. Gut gegen mehrere Ziele.'
  if(i===3)return (r.oneShot?'Ein Volltreffer zerstört das Geschütz sofort. ':'')+(r.walls?'Durchschlägt bis zu '+r.depth+' Mauerstein'+(r.depth===1?'':'e')+'.':'Gräbt tiefe Löcher.')
  return balls[i].desc
 }
@@ -57,7 +56,7 @@ export function newGame({map=0,royal=false,rulers=[0,1],seed=1,rules}={}){
   const slots=[r.slot0,r.slot1,r.slot2,r.slot3].map(type=>type===3?{type:0,hp:0}:{type,hp:cap(p)})
   Object.assign(p,{rules:r,ammo,slots,startBlocks:p.blocks.length,flag:!!r.flag,money:r.money,stones:r.stones,powder:r.powder,
    population:r.population,mood:r.mood,tax:r.tax,siege:0,festival:false,mine:r.mine,mill:r.mill,quarry:r.quarry,placed:0,
-   angle:45,charge:9,ball:Math.max(0,ammo.findIndex(Boolean)),fires:[],last:null})
+   angle:45,charge:9,ball:Math.max(0,ammo.findIndex(Boolean)),last:null})
   selectGun(p,slots[2].hp?2:Math.max(0,slots.findIndex(g=>g.hp)))
   return p
  })
@@ -147,12 +146,25 @@ export function flight(s,a,charge,ball){
  const r=s.rules
  const speed=49*g.speed*Math.sqrt(charge/(ammo.mass*(1+charge*.008)))
  let vx=speed*co*dir,vy=-speed*si
+ return trace(s,ammo,{x,y,vx,vy,t:0})
+}
+// Continue at the original simulation tick so every fragment experiences
+// the same wind field, including the gust phase at separation.
+function trace(s,ammo,start){
+ let {x,y,vx,vy,t}=start
+ const r=s.rules,enemy=s.players[1-s.active]
  const path=[],through=[],limit=5000
+ let split=null
  const dt=1/120
  let hit=null
- for(let t=0;t<limit;t++){
-  if(t%3===0)path.push({x,y})
+ for(;t<limit;t++){
+  if((t-start.t)%3===0)path.push({x,y})
   if(x<-5||x>W+5||y>=H||solid(s.terrain,x,y)||s.map!==0&&y>=386)break
+  // Fuse arms over the enemy approach. A mountain hit first stops the shell.
+  if(ammo.cluster&&mirror(enemy.i,x)<=262+r.split&&vy>0&&y>enemy.ground-270){
+   split={x,y,vx,vy,t}
+   break
+  }
   const h=Math.max(0,(315-y)/4)
   const gust=1+r.gust/100*(.17*(maps[s.map].gust||1)*Math.sin(t*dt*1.84+s.turn)+.08*Math.sin(x/47))
   const wind=s.wind*4*(1+.006*h)*gust
@@ -171,7 +183,7 @@ export function flight(s,a,charge,ball){
  }
  path.push({x,y})
  const v=Math.hypot(vx,vy)
- return {path,hit,x,y,through,direction:{x:vx/v,y:vy/v},energy:clamp(ammo.mass*(vx*vx+vy*vy)/23500,.28,1.7)}
+ return {path,hit,x,y,through,split,ticks:t-start.t,direction:{x:vx/v,y:vy/v},energy:clamp(ammo.mass*(vx*vx+vy*vy)/23500,.28,1.7)}
 }
 export function problem(p,charge=p.charge,ball=p.ball){
  if(!p.gun)return 'Geschütz zerstört – im Markt ersetzen'
@@ -179,8 +191,8 @@ export function problem(p,charge=p.charge,ball=p.ball){
  if(p.powder<burn(p,charge))return 'Zu wenig Pulver – Ladung senken oder nachkaufen'
  return ''
 }
-function blast(s,events,x,y,radius,power,{direct,ammo,fire=false,store=false}={}){
- events.push({x,y,radius,fire,store})
+function blast(s,events,x,y,radius,power,{direct,ammo,store=false}={}){
+ events.push({x,y,radius,store})
  const chain=[],r=s.rules
  for(let p of s.players){
   if(mirror(p.i,x)>276+radius)continue
@@ -188,7 +200,7 @@ function blast(s,events,x,y,radius,power,{direct,ammo,fire=false,store=false}={}
    const d=dist(x,y,mirror(p.i,b.x),b.y)
    if(d<radius||b===direct?.b){
     const core=direct?.b===b||direct?.b&&radius>=18&&d<7
-    b.hp=Math.max(0,b.hp-r.walls/100*(core?1:power*1.18*(1-d/radius)**1.25))
+    b.hp=Math.max(0,b.hp-r.walls/100*(core?(ammo?.fragment?.52:1):power*1.18*(1-d/radius)**1.25))
    }
   }
   p.blocks=p.blocks.filter(b=>b.hp>.05)
@@ -210,7 +222,7 @@ function blast(s,events,x,y,radius,power,{direct,ammo,fire=false,store=false}={}
     // Splash and secondary explosions retain falloff. The direct-hit
     // guarantee is independent of the damage multiplier.
     let loss=Math.ceil(damage*54)
-    if(exact){
+    if(exact&&!ammo?.fragment){
      const minimum=Math.ceil(cap(p)/r.gunHits)
      loss=ammo.breaker&&r.oneShot?slot.hp:r.gunHits===2?Math.max(minimum,loss):minimum
     }
@@ -222,11 +234,11 @@ function blast(s,events,x,y,radius,power,{direct,ammo,fire=false,store=false}={}
     }else if(exact)events.push({msg:'Geschütz '+(+key[3]+1)+' beschädigt · '+slot.hp+' TP'})
     p.gun=p.slots[p.slot].hp
    }
-   if(key==='powder'&&p.powder&&(exact||damage>.60||fire&&d<radius)){
+   if(key==='powder'&&p.powder&&(exact||damage>.60)){
     chain.push([cx,cy,13+Math.min(12,Math.sqrt(p.powder)*1.4),1.05])
     p.mood=Math.max(0,p.mood-r.storeMood);p.powder=0;events.push({msg:r.stores?'Pulverkammer explodiert!':'Pulverkammer zerstört!'})
    }
-   if(key==='ammo'&&p.ammo.some(Boolean)&&(exact||damage>.6||fire&&d<radius*.7)){
+   if(key==='ammo'&&p.ammo.some(Boolean)&&(exact||damage>.6)){
     chain.push([cx,cy,14+Math.min(9,p.ammo.reduce((a,b)=>a+b)),1.05])
     p.mood=Math.max(0,p.mood-r.storeMood);p.ammo.fill(0);events.push({msg:r.stores?'Munitionslager explodiert!':'Munitionslager zerstört!'})
    }
@@ -234,47 +246,52 @@ function blast(s,events,x,y,radius,power,{direct,ammo,fire=false,store=false}={}
  }
  if(r.stores)for(const [cx,cy,size,force] of chain)blast(s,events,cx,cy,size*r.stores/100,force*r.stores/100,{store:true})
 }
-// A fire moves along actual masonry. It cannot jump the courtyard or
-// multiply. New hits near an existing fire refresh it instead of stacking.
-function hotStone(p,x,y,reach,wind=0){
- let best=null,score=Infinity
- for(const b of p.blocks){
-  const bx=mirror(p.i,b.x),d=dist(x,y,bx,b.y)
-  if(d>reach||d<1)continue
-  const weight=dist(x+clamp(wind,-6,6)*reach/6,y+reach*.45,bx,b.y)
-  if(weight<score){best={x:bx,y:b.y};score=weight}
+const fragment={fragment:true,mass:.64,power:.68*.48,radius:9,crater:8}
+function resolveImpact(s,p,shot,ammo,events){
+ const g=p.selected,r=s.rules
+ if(shot.through.length)for(const q of s.players)q.blocks=q.blocks.filter(b=>!shot.through.includes(b))
+ const power=ammo.power*1.06*1.22*(r.damage/100)*(r['power'+p.ball]/100)*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.12:1)
+ const size=g===1?1.15:1
+ if(r.terrain&&!shot.hit&&solid(s.terrain,shot.x,shot.y)){
+  const scale=(.85+.22*shot.energy)*r.terrain/100
+  const terrain=excavate(s.terrain,shot,Math.round(ammo.crater*scale*size),Math.round((ammo.drill||0)*scale))
+  shot.crater=terrain!==s.terrain
+  s.terrain=terrain
  }
- return best
+ if(shot.x>=0&&shot.x<=W)blast(s,events,shot.x,shot.y,ammo.radius*size*r.blast/100,power,{direct:shot.hit,ammo})
+ if(ammo.fragment)return
+ if(shot.through.length){
+  const count=shot.through.length+(shot.hit?.b?1:0)
+  events.push({msg:count+(count===1?' Mauerstein':' Mauersteine')+' durchbrochen'})
+ }else if(!shot.hit)events.push({msg:shot.x<0||shot.x>W?'Über die Burg hinaus!':shot.crater?'Krater im Gelände':shot.y>=386?'Ins Wasser gefallen':'Boden getroffen'})
+ else if(shot.hit.b&&!events.some(e=>e.msg))events.push({msg:'Mauer getroffen'})
 }
-function ignite(s,shot,events){
- const p=s.players[shot.hit.i]
- const y=shot.hit.key==='flag'?p.ground-84:shot.y
- const point=hotStone(p,shot.x,y,24)||{x:shot.x,y}
- const spot=p.fires.find(f=>dist(point.x,point.y,f.x,f.y)<14)
- if(spot)spot.ttl=s.rules.fireTurns
- else{
-  if(p.fires.length===2)p.fires.shift()
-  p.fires.push({...point,ttl:s.rules.fireTurns,lit:s.turn})
+function scatter(s,p,shot,events){
+ const {vx,vy}=shot.split,count=s.rules.fragments
+ const speed=Math.hypot(vx,vy),pending=[]
+ for(let i=0;i<count;i++){
+  const lateral=(2*i/(count-1)-1)*s.rules.fan/100*24
+  pending.push({...shot.split,vx:vx+vy/speed*lateral,vy:vy-vx/speed*lateral})
  }
- events.push({msg:'Brand in '+names[p.i]+'!'})
-}
-function burnFires(s,p,events){
- if(p.fires.some(f=>f.lit!==s.turn))p.mood=Math.max(0,p.mood-s.rules.fireMood)
- for(const f of p.fires){
-  if(f.lit===s.turn)continue
-  blast(s,events,f.x,f.y,14,.43*s.rules.heat/100,{fire:true})
-  f.ttl--
-  if(f.ttl&&s.rules.spread){
-   const next=hotStone(p,f.x,f.y,s.rules.spread,s.wind)
-   if(next)Object.assign(f,next)
-  }
+ shot.fragments=[]
+ // Resolve in time order, recalculating the surviving paths after a hit
+ // so a later fragment can pass through a newly opened breach.
+ while(pending.length){
+  const paths=pending.map(start=>trace(s,fragment,start))
+  const first=paths.reduce((a,b)=>a.ticks<=b.ticks?a:b)
+  pending.splice(paths.indexOf(first),1)
+  first.events=[]
+  resolveImpact(s,p,first,fragment,first.events)
+  events.push(...first.events)
+  if(pending.length)first.frame={players:structuredClone(s.players),terrain:s.terrain}
+  shot.fragments.push(first)
  }
- p.fires=p.fires.filter(f=>f.ttl>0)
+ const hits=shot.fragments.filter(f=>f.hit?.i===1-p.i).length
+ if(!events.some(e=>e.msg))events.push({msg:'Clusterbombe · '+hits+' von '+count+' Teilkugeln treffen die Burg'})
 }
 function next(s,events){
  if(s.winner!==null)return
  const r=s.rules
- burnFires(s,s.players[s.active],events)
  s.turn++;s.active=1-s.active;s.round=Math.floor(s.turn/2)+1
  const p=s.players[s.active]
  if(s.turn>=2)settle(p)
@@ -314,14 +331,6 @@ export function apply(s,a){
    demand(s,'stones',1);demand(s,'wood',.09)
    p.stones--;p.placed++;break
   }
-  case 'quench':{
-   if(!p.fires.length||p.stones<s.rules.quench)return null
-   p.stones-=s.rules.quench
-   p.fires.shift()
-   demand(s,'stones',s.rules.quench)
-   events.push({msg:'Brand gelöscht'})
-   break
-  }
   case 'pass':events.push({msg:names[p.i]+' setzt aus'});next(s,events);break
   case 'shoot':{
    if(!Number.isInteger(a.angle)||a.angle!==allowed(p.selected,a.angle)||
@@ -334,23 +343,11 @@ export function apply(s,a){
    demand(s,'ball'+p.ball,1)
    demand(s,'guns',.12)
    p.powder-=burn(p,p.charge);p.ammo[p.ball]--
-   const ammo=balls[p.ball],g=p.selected
-   if(shot.through.length)for(let q of s.players)q.blocks=q.blocks.filter(b=>!shot.through.includes(b))
-   const power=ammo.power*1.06*1.22*(s.rules.damage/100)*(s.rules['power'+p.ball]/100)*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.12:1)
-   const size=g===1?1.15:1
-   if(s.rules.terrain&&!shot.hit&&solid(s.terrain,shot.x,shot.y)){
-    const scale=(.85+.22*shot.energy)*s.rules.terrain/100
-    const terrain=excavate(s.terrain,shot,Math.round(ammo.crater*scale*size),Math.round((ammo.drill||0)*scale))
-    shot.crater=terrain!==s.terrain
-    s.terrain=terrain
-   }
-   if(shot.x>=0&&shot.x<=W)blast(s,events,shot.x,shot.y,ammo.radius*size*s.rules.blast/100,power,{direct:shot.hit,ammo,fire:p.ball===2})
-   if(p.ball===2&&shot.hit&&s.rules.fireTurns)ignite(s,shot,events)
-   if(shot.through.length){
-    const count=shot.through.length+(shot.hit?.b?1:0)
-    events.push({msg:count+(count===1?' Mauerstein':' Mauersteine')+' durchbrochen'})
-   }else if(!shot.hit)events.push({msg:shot.x<0||shot.x>W?'Über die Burg hinaus!':shot.crater?'Krater im Gelände':shot.y>=386?'Ins Wasser gefallen':'Boden getroffen'})
-   else if(shot.hit.b&&!events.some(e=>e.msg))events.push({msg:'Mauer getroffen'})
+   if(shot.split){
+    scatter(s,p,shot,events)
+    const mean=key=>Math.round(shot.fragments.reduce((total,q)=>total+q[key],0)/shot.fragments.length)
+    p.last.x=mean('x');p.last.y=mean('y')
+   }else resolveImpact(s,p,shot,balls[p.ball],events)
    next(s,events);break
   }
   default:return null

@@ -96,44 +96,10 @@ test('Damage, crater and wall settings have separate effects',()=>{
  play(s,'pass')
  assert.equal(s.wind,0)
 })
-function light(rules={}){
- const s=newGame({rules:{ammo2:2,...rules}})
- play(s,'ball',{n:2})
- const {shot}=play(s,'shoot',{angle:33,charge:10})
- assert.equal(shot.hit.key,'wall')
- return s
-}
-test('A fire moves downwind after the defender acts, damages masonry and morale and expires',()=>{
- const s=light(),p=s.players[1]
- const before=wall(p),x=p.fires[0].x
- assert.equal(p.fires[0].ttl,3)
- play(s,'pass')
- assert.equal(p.fires[0].ttl,2)
- assert.ok(p.fires[0].x>x)
- assert.ok(wall(p)<before)
- assert.equal(p.mood,73)
- for(let i=0;i<4;i++)play(s,'pass')
- assert.equal(p.fires.length,0)
- const after=wall(p)
- play(s,'pass');play(s,'pass')
- assert.equal(wall(p),after)
-})
-test('Quenching costs bricks but no turn and stops all further burning at that spot',()=>{
- const s=light({quench:3}),p=s.players[1],hp=wall(p)
- play(s,'quench')
- assert.equal(s.active,1)
- assert.equal(p.stones,5)
- assert.equal(apply(s,{type:'quench'}),null)
- play(s,'pass')
- assert.equal(wall(p),hp)
- assert.equal(p.mood,75)
- assert.equal(light({fireTurns:0}).players[1].fires.length,0)
- assert.equal(apply(light({stones:1}),{type:'quench'}),null)
-})
 test('Persistent warning, final chance, recovery, opt-out and voluntary passes',()=>{
  const rules={money:0,ammo0:0,ammo1:0,tax:0,upkeep:0,volatility:0}
  const s=newGame({rules}),p=s.players[0]
- assert.equal(supplyGap(s,p),18)
+ assert.equal(supplyGap(s,p),24)
  assert.match(supplyWarning(s,p),/3 eigene Züge/)
  for(let i=0;i<4;i++)play(s,'pass')
  assert.match(supplyWarning(s,p),/Letzte Chance/)
@@ -150,8 +116,8 @@ test('Persistent warning, final chance, recovery, opt-out and voluntary passes',
   assert.equal(game.players[0].siege,0)
  }
 })
-test('Host and guest replay custom ammunition, purchases, fires and CPU decisions identically',()=>{
- const config={rules:normalize({money:337,quench:1,ammo2:3,interval:1,population:398,depth:7})}
+test('Host and guest replay custom ammunition, purchases, fragments and CPU decisions identically',()=>{
+ const config={rules:normalize({money:337,fragments:3,ammo2:3,interval:1,population:398,depth:7})}
  const a=newGame(config),b=newGame(JSON.parse(JSON.stringify(config)))
  const act=input=>{
   assert.ok(apply(a,input))
@@ -160,7 +126,7 @@ test('Host and guest replay custom ammunition, purchases, fires and CPU decision
  }
  act({type:'ball',n:2})
  act({type:'shoot',charge:10,angle:33})
- act({type:'quench'})
+ act({type:'buy',id:'ball0'})
  for(let n=0;n<5&&a.winner===null;n++)for(const move of bot(structuredClone(a),0))act(move)
 })
 test('Shortfall includes unpaid debt only when supplies have to be purchased',()=>{
@@ -168,5 +134,5 @@ test('Shortfall includes unpaid debt only when supplies have to be purchased',()
  p.money=-7
  assert.equal(supplyGap(s,p),0)
  p.ammo.fill(0)
- assert.equal(supplyGap(s,p),25)
+ assert.equal(supplyGap(s,p),31)
 })

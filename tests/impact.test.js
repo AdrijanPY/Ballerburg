@@ -13,14 +13,14 @@ function fire(s,ball,angle,charge){
  return result
 }
 
-test('Any two direct hits, including mixed ammunition, destroy the same gun unless repaired',()=>{
- for(const royal of [false,true])for(const first of [0,1,2])for(const second of [0,1,2]){
+test('Any two full-sized direct hits, including mixed ammunition, destroy the same gun unless repaired',()=>{
+ for(const royal of [false,true])for(const first of [0,1])for(const second of [0,1]){
   const s=newGame({royal,rulers:[2,3]}),defender=s.players[1],gun=defender.slots[2]
-  const one=fire(s,first,32,[10,11,9][first])
+  const one=fire(s,first,32,[10,11][first])
   assert.equal(one.shot.hit.key,'gun2')
   assert.ok(gun.hp>0&&gun.hp<=cap(defender)/2)
   apply(s,{type:'pass'})
-  const two=fire(s,second,[34,34,32][second],[9,10,9][second])
+  const two=fire(s,second,34,[9,10][second])
   assert.equal(two.shot.hit.key,'gun2')
   assert.equal(gun.hp,0)
   assert.notEqual(defender.slot,2)
@@ -38,7 +38,7 @@ test('One Brecher destroys a fresh gun. It can be replaced in the same slot',()=
  assert.deepEqual(enemy.slots[2],{hp:100,type:0})
 })
 test('A Brecher makes a five-stone opening. Ordinary hits remain local',()=>{
- for(const [ball,angle,charge,lost] of [[0,32,11,1],[1,33,12,2],[2,33,10,1],[3,32,14,5]]){
+ for(const [ball,angle,charge,lost] of [[0,32,11,1],[1,33,12,2],[3,32,14,5]]){
   const s=newGame(),enemy=s.players[1],ground=s.terrain
   const {shot}=fire(s,ball,angle,charge)
   assert.equal(shot.hit.key,'wall')
