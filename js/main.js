@@ -54,7 +54,7 @@ function updateAim(){
   el.style.setProperty('--value',100*(value-el.min)/(el.max-el.min)+'%')
  }
  $('#degrees').textContent=p.angle+'°'
- $('#kg').textContent=p.charge+' kg'
+ $('#kg').textContent=p.charge+' kg'+(burn(p,p.charge)===p.charge?'':' → '+burn(p,p.charge))
  $('#charge').title='Verbrauch: '+burn(p,p.charge)+' kg'
  state.angle=playing().angle
  const reason=problem(p)

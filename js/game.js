@@ -6,9 +6,9 @@ import {maps,fort,layouts,flagX,mirror,W,H,random} from './world.js'
 import {terrainFor,solid,excavate} from './terrain.js'
 
 export const guns=[
- {name:'Feldkanone',speed:1,range:[5,80],length:24,desc:'Ausgewogen, für fast jede Flugbahn.'},
- {name:'Mörser',speed:1.04,range:[43,85],length:18,desc:'Steile Schüsse, 15 % größerer Explosionsradius.'},
- {name:'Langrohr',speed:1.17,range:[5,57],length:30,desc:'17 % mehr Tempo, stärkere Durchschlagskraft.'}
+ {name:'Feldkanone',speed:1,range:[5,80],length:24,desc:'Spart 15 % Pulver, auf volle kg aufgerundet.'},
+ {name:'Mörser',speed:1.14,range:[38,85],length:18,desc:'Hohe Bögen, 15 % größerer Explosionsradius.'},
+ {name:'Langrohr',speed:1.17,range:[5,57],length:30,desc:'Flache Fernschüsse mit 12 % mehr Schaden.'}
 ]
 export const balls=[
  {name:'Vollkugel',mass:1,power:.68,radius:11,crater:15,qty:3,desc:'Preiswert. Beschädigt eine kleine Stelle.',tint:'#c7d4e6'},
@@ -34,7 +34,7 @@ export const names=['Falkenstein','Rotfels']
 export const clamp=(n,min,max)=>Math.max(min,Math.min(n,max))
 export const cap=p=>p.ruler===3?75:100
 export const buildLimit=p=>Math.ceil((p.rules||defaults).build*(p.ruler===0?2:p.ruler===4?.5:1))
-export const burn=(p,n)=>Math.ceil(n*(p.rules||defaults).burn/100*(p.ruler===3?.75:1))
+export const burn=(p,n)=>Math.ceil(n*(p.rules||defaults).burn/100*(p.ruler===3?.75:1)*(p.selected===0?.85:1))
 export const integrity=p=>Math.min(100,Math.round(p.blocks.reduce((s,b)=>s+b.hp,0)/p.startBlocks*100))
 export const gunKey=p=>'gun'+p.slot
 export const allowed=(id,a)=>clamp(a,...guns[id].range)
@@ -93,7 +93,8 @@ export function supplyGap(s,p){
  let need=0
  if(!p.slots.some(q=>q.hp))need+=Math.min(...offers.filter(q=>q.gun!==undefined).map(q=>q.price))
  if(!p.ammo.some(Boolean))need+=Math.min(...offers.filter(q=>q.ball!==undefined).map(q=>q.price))
- if(p.powder<burn(p,1))need+=offers.find(q=>q.id==='powder').price
+ const best=p.slots.some(q=>q.hp&&q.type===0)?0:p.selected
+ if(p.powder<burn({...p,selected:best},1))need+=offers.find(q=>q.id==='powder').price
  return need?Math.max(0,need-p.money):0
 }
 function selectGun(p,i){
@@ -335,7 +336,7 @@ export function apply(s,a){
    p.powder-=burn(p,p.charge);p.ammo[p.ball]--
    const ammo=balls[p.ball],g=p.selected
    if(shot.through.length)for(let q of s.players)q.blocks=q.blocks.filter(b=>!shot.through.includes(b))
-   const power=ammo.power*1.06*(s.rules.damage/100)*(s.rules['power'+p.ball]/100)*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.08:1)
+   const power=ammo.power*1.06*1.22*(s.rules.damage/100)*(s.rules['power'+p.ball]/100)*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.12:1)
    const size=g===1?1.15:1
    if(s.rules.terrain&&!shot.hit&&solid(s.terrain,shot.x,shot.y)){
     const scale=(.85+.22*shot.energy)*s.rules.terrain/100
