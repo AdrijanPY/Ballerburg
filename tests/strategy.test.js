@@ -137,7 +137,7 @@ test('Flat volleys are blocked on four high maps. Each side has a viable steep s
 })
 test('A standard hit is repairable. Non-magazine hits leave the castle standing',()=>{
  const s=newGame(),enemy=s.players[1]
- const r=play(s,'shoot',{angle:45,charge:9})
+ const r=play(s,'shoot',{angle:43,charge:9})
  assert.equal(r.shot.hit.key,'gun2')
  assert.ok(enemy.gun>0&&enemy.gun<100)
  play(s,'buy',{id:'gun2'})

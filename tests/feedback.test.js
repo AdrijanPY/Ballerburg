@@ -11,7 +11,7 @@ function notice(ball,angle,charge){
 }
 
 test('The impact readout separates hit points lost from remaining health and broken masonry',()=>{
- const hit=notice(0,45,9)
+ const hit=notice(0,43,9)
  assert.equal(hit.title,'Geschütz 3 · −50 TP')
  assert.deepEqual(hit.details,['50 TP übrig','5 Steine zerstört'])
  assert.equal(hit.side,1)
@@ -23,7 +23,7 @@ test('Impacts summarize a whole cluster and show the exploded supply before repl
  const hit=notice(2,43,9)
  assert.equal(hit.title,'2 Geschütze getroffen')
  assert.deepEqual(hit.details,['4/4 Teiltreffer','−72 TP gesamt'])
- const powder=notice(3,50,15)
+ const powder=notice(3,52,16)
  assert.equal(powder.icon,'powder')
  assert.ok(powder.details.includes('−46 kg Pulver'))
 })

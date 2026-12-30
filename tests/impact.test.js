@@ -16,11 +16,11 @@ function fire(s,ball,angle,charge){
 test('Any two full-sized direct hits, including mixed ammunition, destroy the same gun unless repaired',()=>{
  for(const royal of [false,true])for(const first of [0,1])for(const second of [0,1]){
   const s=newGame({royal,rulers:[2,3]}),defender=s.players[1],gun=defender.slots[2]
-  const one=fire(s,first,33,[10,11][first])
+  const one=fire(s,first,34,[10,11][first])
   assert.equal(one.shot.hit.key,'gun2')
   assert.ok(gun.hp>0&&gun.hp<=cap(defender)/2)
   apply(s,{type:'pass'})
-  const two=fire(s,second,37,[9,10][second])
+  const two=fire(s,second,40,[9,10][second])
   assert.equal(two.shot.hit.key,'gun2')
   assert.equal(gun.hp,0)
   assert.notEqual(defender.slot,2)
@@ -38,7 +38,7 @@ test('One Brecher destroys a fresh gun. It can be replaced in the same slot',()=
  assert.deepEqual(enemy.slots[2],{hp:100,type:0})
 })
 test('Wall hits open broad gaps while a breaker penetrates five layers',()=>{
- for(const [ball,angle,charge,lost] of [[0,35,11,5],[1,37,12,7],[3,33,14,5]]){
+ for(const [ball,angle,charge,lost] of [[0,39,11,5],[1,42,12,7],[3,33,15,5]]){
   const s=newGame(),enemy=s.players[1],ground=s.terrain
   const {shot}=fire(s,ball,angle,charge)
   assert.equal(shot.hit.key,'wall')
@@ -109,7 +109,7 @@ test('Replaying shots and purchases produces identical craters and game state',(
 test('A cannon hit tears through its mounting, respecting the wall toggle',()=>{
  for(const walls of [100,0]){
   const s=newGame({rules:{walls}}),q=s.players[1]
-  const {shot,events}=fire(s,0,45,9)
+  const {shot,events}=fire(s,0,43,9)
   assert.equal(shot.hit.key,'gun2')
   const lost=q.startBlocks-q.blocks.length
   if(walls)assert.ok(lost>=3&&events.some(e=>e.broken))
@@ -122,8 +122,8 @@ test('Both sides can open a path to the king on every map without a first-shot k
  // Calibrated long gun volleys. Each pair contains [angle, charge] for
  // the left and right side. No wind or repairs so we isolate wall depth.
  const volleys=[
-  [[41,10],[32,11]], [[51,11],[45,10]], [[30,10],[41,11]],
-  [[44,12],[46,12]], [[54,9],[53,9]], [[49,11],[49,10]]
+  [[35,11],[35,11]], [[52,12],[50,11]], [[33,10],[49,12]],
+  [[49,13],[49,13]], [[51,9],[51,9]], [[51,12],[51,11]]
  ]
  for(const [map,sides] of volleys.entries())for(const [first,[angle,charge]] of sides.entries()){
   const s=newGame({map,rules:{first,wind:0,powder:100,ammo0:8}})

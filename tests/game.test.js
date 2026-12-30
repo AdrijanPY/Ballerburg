@@ -25,17 +25,17 @@ test('An unloaded or destroyed cannon cannot shoot, and invalid actions do not c
 })
 test('Projectile integrates altitude, drag, wind, mass and charge, checking mountain collision',()=>{
  const s=newGame()
- const first=flight(s,45,9,0)
+ const first=flight(s,43,9,0)
  assert.equal(first.hit.key,'gun2')
  const short=flight(s,20,5,0)
  assert.ok(short.x<500&&!short.hit)
- assert.ok(flight(s,45,10,0).x>first.x)
- assert.notEqual(flight(s,45,9,3).x,first.x)
+ assert.ok(flight(s,43,10,0).x>first.x)
+ assert.notEqual(flight(s,43,9,3).x,first.x)
  s.wind=-10
- assert.ok(flight(s,45,9,0).x<first.x)
+ assert.ok(flight(s,43,9,0).x<first.x)
 })
 test('Flag and powder are separate targets and can be replenished',()=>{
- for(const [angle,charge,slot,ball,target] of [[40,20,0,0,'flag'],[50,15,2,3,'powder']]){
+ for(const [angle,charge,slot,ball,target] of [[40,20,0,0,'flag'],[52,16,2,3,'powder']]){
   const s=newGame(),enemy=s.players[1]
   action(s,'gun',{n:slot})
   if(!s.players[0].ammo[ball])action(s,'buy',{id:'ball'+ball})

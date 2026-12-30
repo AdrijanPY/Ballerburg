@@ -26,7 +26,7 @@ test('A mortar can clear the highest passes from either side against a 6 m/s hea
   const s=newGame({map,rules:{first:side}})
   assert.ok(apply(s,{type:'gun',n:1}))
   s.wind=side?6:-6
-  const shot=flight(s,65,20,0)
+  const shot=flight(s,62,20,0)
   assert.equal(shot.hit?.i,1-side,maps[map].name+' / '+side)
  }
 })
@@ -57,14 +57,17 @@ test('The long gun adds 12% damage after accounting for impact energy and whole 
  assert.ok(Math.abs(rate(2,13)/rate(0,17)-1.12)<.02)
 })
 
-test('At 45 degrees over open water, the long gun loses only 3–4% of its old range',()=>{
- const s=newGame({map:2,rules:{wind:0}})
- const {path}=flight(s,45,6,0)
- // Interpolate the descending crossing at muzzle height to exclude cliff height.
- const start=path[0],i=path.findIndex((q,k)=>k>1&&q.y>=start.y)
- assert.ok(i>1)
- const a=path[i-1],b=path[i]
- const distance=a.x+(b.x-a.x)*(start.y-a.y)/(b.y-a.y)-start.x
- const previous=417.04
- assert.ok(distance>previous*.96&&distance<previous*.97)
+test('At 45 degrees over open water, range drops 3% for the long gun and 8–9% for the mortar',()=>{
+ for(const [slot,previous,min,max] of [[2,401.56,.03,.035],[1,398.49,.08,.09]]){
+  const s=newGame({map:2,rules:{wind:0}})
+  apply(s,{type:'gun',n:slot})
+  const {path}=flight(s,45,6,0)
+  // Interpolate the descending crossing at muzzle height to exclude cliff height.
+  const start=path[0],i=path.findIndex((q,k)=>k>1&&q.y>=start.y)
+  assert.ok(i>1)
+  const a=path[i-1],b=path[i]
+  const distance=a.x+(b.x-a.x)*(start.y-a.y)/(b.y-a.y)-start.x
+  const reduction=1-distance/previous
+  assert.ok(reduction>min&&reduction<max)
+ }
 })

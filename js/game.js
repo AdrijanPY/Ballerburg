@@ -8,8 +8,8 @@ import {terrainFor,solid,excavate} from './terrain.js'
 
 export const guns=[
  {name:'Feldkanone',speed:1,range:[5,80],length:24,desc:'Spart 15 % Pulver, auf volle kg aufgerundet.'},
- {name:'Mörser',speed:1.14,range:[38,85],length:18,desc:'Hohe Bögen, 15 % größerer Explosionsradius.'},
- {name:'Langrohr',speed:1.145,range:[5,57],length:30,desc:'Flache Fernschüsse mit 12 % mehr Schaden.'}
+ {name:'Mörser',speed:1.085,range:[38,85],length:18,desc:'Hohe Bögen, 15 % größerer Explosionsradius.'},
+ {name:'Langrohr',speed:1.125,range:[5,57],length:30,desc:'Flache Fernschüsse mit 12 % mehr Schaden.'}
 ]
 export const balls=[
  {name:'Vollkugel',mass:1,power:.68,radius:17,core:14,crater:18,qty:3,desc:'Preiswert. Schlägt ein Loch in die Mauer.',tint:'#c7d4e6'},
