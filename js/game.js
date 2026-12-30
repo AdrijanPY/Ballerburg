@@ -328,7 +328,7 @@ export function apply(s,a){
    p.angle=a.angle;p.charge=a.charge
    shot=flight(s,p.angle,p.charge,p.ball)
    shot.explosive=p.ball===1
-   p.last={slot:p.slot,angle:p.angle,charge:p.charge,wind:s.wind,ball:p.ball}
+   p.last={slot:p.slot,angle:p.angle,charge:p.charge,wind:p.flag?s.wind:null,ball:p.ball,x:Math.round(shot.x),y:Math.round(shot.y)}
    demand(s,'powder',burn(p,p.charge))
    demand(s,'ball'+p.ball,1)
    demand(s,'guns',.12)
@@ -358,67 +358,5 @@ export function apply(s,a){
  return {events,shot,passed:a.type==='pass'}
 }
 
-// CPU plans with the same simulator as the human player. It only estimates
-// wind after losing its flag. Aim scatter decreases with each round.
-export function bot(s,difficulty=1){
- const p=s.players[s.active],enemy=s.players[1-s.active],rand=rnd(s,7531)
- const actions=[]
- const act=a=>{if(apply(s,a))actions.push(a)}
- const buy=id=>act({type:'buy',id})
- const price=id=>products(s,p).find(a=>a.id===id).price
- const tax=p.mood<58?15:p.siege||p.money<30&&p.mood>=69?27:p.population<180?16:23
- if(p.tax!==tax)act({type:'tax',n:Math.min(tax,s.rules.maxTax)})
- if(p.fires.length&&p.stones>=s.rules.quench)act({type:'quench'})
- const pass=()=>actions.concat({type:'pass'})
- if(!p.slots.some(q=>q.hp))buy(['gun0','gun1','gun2'].sort((a,b)=>price(a)-price(b))[0])
- if(!p.slots.some(q=>q.hp))return pass()
- if(!p.ammo.some(Boolean)){
-  const options=products(s,p).filter(q=>q.ball!==undefined&&q.price<=p.money)
-  const best=options.sort((a,b)=>a.price/a.qty-b.price/b.qty)[0]
-  if(best)buy(best.id)
- }
- if(p.powder<burn(p,13))buy('powder')
- if(!p.ammo.some(Boolean)||p.powder<burn(p,7))return pass()
- if(!p.flag&&p.money>=price('flag')+18)buy('flag')
- if(p.mood<60&&p.money>=70)buy('festival')
- // Keep a buffer for the next shot. Productive investments pay off over time.
- const rounds=p.ammo.reduce((a,b)=>a+b)
- const reserve=(p.powder<17?price('powder'):0)+(rounds<2?price('ball0'):0)+5
- if(!p.mine&&p.money>=price('mine')+reserve)buy('mine')
- else if(p.mill<2&&p.money>=price('mill')+Math.max(0,reserve-income(p).money))buy('mill')
- else if(p.mine<2&&p.money>=price('mine')+reserve)buy('mine')
- if(p.money>=price('gun0')+reserve&&p.slots.filter(q=>q.hp).length<3){
-  act({type:'gun',n:p.slots.findIndex(q=>!q.hp)});buy('gun0')
- }
- if(buildLimit(p)&&p.stones&&s.round%2===0){
-  const close=sites(s,p).filter(b=>b.x<265&&dist(b.x,b.y,94,p.ground)<42)
-  close.sort((a,b)=>dist(a.x,a.y,94,p.ground)-dist(b.x,b.y,94,p.ground))
-  if(close.length)act({type:'place',x:close[0].x,y:close[0].y})
- }
- const specials=[1,2,3].sort((a,b)=>quote(s,'ball'+a).rate-quote(s,'ball'+b).rate)
- const b=rand()<.58?(rand()<.55?3:specials[Math.floor(rand()*2)]):0
- if(b&&!p.ammo[b]&&p.money>=price('ball'+b)+reserve+(p.mill?0:60))buy('ball'+b)
- act({type:'ball',n:p.ammo[b]?b:p.ammo.findIndex(Boolean)})
- const [tx,ty]=center(enemy,'king')
- let best=null,score=-Infinity
- const guess={...s,wind:p.flag?s.wind:0}
- const maxCharge=Array.from({length:s.rules.maxCharge},(_,i)=>s.rules.maxCharge-i).find(n=>burn(p,n)<=p.powder)
- const samples=[65,120,200][difficulty]+Math.min(80,Math.max(0,s.round-25)*3)
- for(let k=0;k<samples;k++){
-  const j=k%4
-  if(!p.slots[j].hp)continue
-  selectGun(p,j)
-  const high=![0,2].includes(s.map)
-  const angle=allowed(p.selected,Math.floor(high?37+rand()*36:19+rand()*58))
-  const charge=Math.min(6+Math.floor(rand()*(maxCharge-5)),maxCharge)
-  const q=flight(guess,angle,charge,p.ball)
-  if(!q.hit||q.hit.i!==enemy.i)continue
-  const pts=({king:999,powder:55,ammo:36,flag:15}[q.hit.key]||0)+(q.hit.key.startsWith('gun')?30:0)-dist(q.x,q.y,tx,ty)-charge*(p.money<65?3:1)+rand()*20
-  if(pts>score){best={j,angle,charge};score=pts}
- }
- if(!best&&maxCharge<Math.min(12,s.rules.maxCharge)&&p.money<price('powder'))return pass()
- if(!best)best={j:p.slots.findIndex(q=>q.hp),angle:45,charge:Math.min(13,maxCharge)}
- act({type:'gun',n:best.j})
- const error=[9,4,1][difficulty]*Math.max(.2,1-s.round*.045)
- return actions.concat({type:'shoot',angle:allowed(p.selected,Math.round(best.angle+(rand()-.5)*error)),charge:best.charge})
-}
+// Re-exported for existing consumers. The bot submits normal game actions.
+export {bot} from './bot.js'

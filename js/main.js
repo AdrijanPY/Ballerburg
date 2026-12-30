@@ -188,7 +188,7 @@ function tick(t){
    fx.recoil=reduced?0:Math.max(0,1-(t-start)/230)
   }
  }else if(mode==='cpu'&&state.active===1&&state.winner===null&&!dialog.open&&t>autoAt){
-  const actions=bot(structuredClone(state),level)
+  const actions=bot(state,level)
   for(let a of actions)action(a,true)
  }else if(mode==='online'&&inbox.length&&state.active!==side()&&state.winner===null){
   action(inbox.shift(),true)
