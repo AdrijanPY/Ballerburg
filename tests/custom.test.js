@@ -16,7 +16,7 @@ const cost=(s,id)=>products(s,s.players[s.active]).find(item=>item.id===id).pric
 test('All presets validate and use the same flight timing and initial trajectory',()=>{
  assert.equal(new Set(fields.map(f=>f[0])).size,fields.length)
  const standard=newGame()
- assert.equal(standard.players[0].money,225)
+ assert.equal(standard.players[0].money,200)
  for(const [name,overrides] of presets){
   const s=newGame({rules:overrides})
   assert.equal(presetName(s.rules),name)

@@ -17,13 +17,13 @@ const cost=(s,id,i=0)=>products(s,s.players[i]).find(a=>a.id===id).price
 
 test('Five standard shots exhaust both supplies, passing is not a cash bonus',()=>{
  const s=newGame(),p=s.players[0]
- assert.deepEqual([p.money,p.powder,...p.ammo,p.stones],[225,46,4,1,0,0,8])
+ assert.deepEqual([p.money,p.powder,...p.ammo,p.stones],[200,46,4,1,0,0,8])
  const balance=income(p)
  // All shots go into the near hillside to avoid affecting the other player.
  for(let i=0;i<5;i++){
   play(s,'shoot',{angle:15,charge:i===4?10:9})
   play(s,'pass')
-  if(i===0)assert.equal(p.money,225+balance.money)
+  if(i===0)assert.equal(p.money,200+balance.money)
  }
  assert.equal(p.powder,0)
  assert.ok(!p.ammo.some(Boolean))

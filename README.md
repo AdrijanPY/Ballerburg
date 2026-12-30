@@ -24,7 +24,7 @@ Tippe im CPU-Spiel auf das **rote Wappen**. Dort siehst du die Kasse der CPU, ih
 Öffne vor dem Start **Spielregeln anpassen**. Wähle eine Vorlage und ändere Zahlen per Regler oder Eingabefeld. Mit **Übernehmen** kehrst du zum Startmenü zurück. Die letzte individuelle Vorlage bleibt unter **Meine** im selben Browser verfügbar, sofern der lokale Speicher aktiviert ist. **Standardwerte** setzt die Auswahl zurück.
 
 - **Bedächtig** startet mit weniger Vorräten, stabileren Mauern und Geschützen, die drei direkte Treffer benötigen.
-- **Standard** startet mit 225 Gold und zwei Volltreffern pro Geschütz. Ein Brecher genügt.
+- **Standard** startet mit 200 Gold und zwei Volltreffern pro Geschütz. Ein Brecher genügt.
 - **Schnell** bietet reichlich Vorräte, 25 % mehr Explosionsradius, Brecher für acht Mauersteine und Geschütze, die bei einem Volltreffer ausfallen.
 
 Das Flugtempo bleibt in allen Vorlagen gleich. Die Regeln gelten für beide Seiten und stehen für CPU, lokales Duell und Online-Partien zur Verfügung. Unter **Einstellungen → Spielregeln** lassen sich die Werte der laufenden Partie nachlesen. Online legt der Host sie beim Erstellen der Lobby fest.
@@ -45,7 +45,7 @@ GitHub Pages stellt die Dateien bereit. Für die Online-Partie übertragen öffe
 
 ## Standardregeln und Simulation
 
-In Classic starten beide Burgen mit je 225 Gold, 200 Einwohnern, 75 % Zufriedenheit, 46 kg Pulver, vier Vollkugeln, einer Sprengkugel und acht Ziegeln. Im Königsduell haben Konrad, Aurelia, Ragnar, Elara und Baldur je einen Vorteil und einen Nachteil. Ragnar tauscht die Sprengkugel gegen eine weitere Vollkugel.
+In Classic starten beide Burgen mit je 200 Gold, 200 Einwohnern, 75 % Zufriedenheit, 46 kg Pulver, vier Vollkugeln, einer Sprengkugel und acht Ziegeln. Im Königsduell haben Konrad, Aurelia, Ragnar, Elara und Baldur je einen Vorteil und einen Nachteil. Ragnar tauscht die Sprengkugel gegen eine weitere Vollkugel.
 
 ### Wirtschaft und Sieg
 
