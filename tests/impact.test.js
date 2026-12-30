@@ -117,3 +117,26 @@ test('A cannon hit tears through its mounting, respecting the wall toggle',()=>{
   assert.ok(q.king)
  }
 })
+
+test('Both sides can open a path to the king on every map without a first-shot kill',()=>{
+ // Calibrated long gun volleys. Each pair contains [angle, charge] for
+ // the left and right side. No wind or repairs so we isolate wall depth.
+ const volleys=[
+  [[32,10],[33,10]], [[52,11],[48,10]], [[30,9],[42,10]],
+  [[44,11],[45,11]], [[50,8],[48,8]], [[50,11],[50,10]]
+ ]
+ for(const [map,sides] of volleys.entries())for(const [first,[angle,charge]] of sides.entries()){
+  const s=newGame({map,rules:{first,wind:0,powder:100,ammo0:8}})
+  for(let i=1;i<=8;i++){
+   const {shot}=fire(s,0,angle,charge)
+   if(i===1)assert.equal(s.winner,null)
+   if(s.winner!==null){
+    assert.equal(shot.hit.key,'king')
+    break
+   }
+   assert.ok(apply(s,{type:'pass'}))
+  }
+  assert.equal(s.winner,first,'map '+map+', side '+first)
+  assert.equal(s.reason,'king')
+ }
+})

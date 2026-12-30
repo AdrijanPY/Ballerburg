@@ -83,7 +83,7 @@ export const defaults=Object.freeze(Object.fromEntries(fields.map(([id,,v])=>[id
 export const presets=[
  ['Bedächtig',{money:175,ammo0:3,powder:36,damage:85,walls:80,terrain:75,depth:4,gunHits:3,oneShot:0,build:8}],
  ['Standard',{}],
- ['Schnell',{money:450,ammo0:9,ammo1:3,ammo2:2,ammo3:1,powder:140,damage:135,walls:140,terrain:135,depth:6,gunHits:1,build:3,interval:2}]
+ ['Schnell',{money:450,ammo0:9,ammo1:3,ammo2:2,ammo3:1,powder:140,damage:135,blast:125,walls:140,terrain:135,depth:8,gunHits:1,build:3,interval:2}]
 ]
 export function normalize(values={},edited){
  const r={}
