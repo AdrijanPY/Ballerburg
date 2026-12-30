@@ -42,7 +42,7 @@ export const sections=[
   ['maxCharge','Maximale Ladung',20,10,35,'kg'],
  ]],
  ['Bevölkerung','people','Wenn du die Startbevölkerung oder die Steuergrenze änderst, passen sich davon abhängige Werte automatisch an.',[
-  ['capacity','Max. Einwohner',260,1,5000],
+  ['capacity','Max. Einwohner',360,1,5000],
   ['maxTax','Max. Steuersatz',50,0,100,'%'],
   percent('taxYield','Steuereinnahmen'),percent('taxStress','Steuerbelastung der Stimmung'),
   percent('migration','Abwanderung'),percent('growth','Zuwanderung'),
@@ -52,9 +52,9 @@ export const sections=[
   ['festivalMood','Stadtfest · Zufriedenheit',12,1,50]
  ]],
  ['Wirtschaft','shop','Ertrag und Unterhalt gelten pro Stufe und eigenem Zug. Unterhalb der vollen Belegschaft produzieren Betriebe weniger.',[
-  ['upkeep','Burgunterhalt',22,0,200,'Gold'],
+  ['upkeep','Burgunterhalt',18,0,200,'Gold'],
   ['workforce','Volle Belegschaft',200,1,2000],
-  ...[['mine','Goldmine',13,4,'Gold'],['mill','Pulvermühle',5,3,'kg'],['quarry','Steinbruch',2,3,'Ziegel']].flatMap(([key,label,n,c,unit])=>[
+  ...[['mine','Goldmine',20,4,'Gold'],['mill','Pulvermühle',9,3,'kg'],['quarry','Steinbruch',2,3,'Ziegel']].flatMap(([key,label,n,c,unit])=>[
    [key,label+' · Startstufe',0,0,3],[key+'Yield',label+' · Ertrag',n,0,100,unit],[key+'Cost',label+' · Unterhalt',c,0,50,'Gold']
   ])
  ]],

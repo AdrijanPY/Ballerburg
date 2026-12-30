@@ -65,7 +65,7 @@ test('Custom income and forecast agree. Prices, repair, tax cap and market caden
  const s=newGame({rules:{mine:2,mill:1,quarry:1,mineYield:21,mineCost:2,upkeep:10,priceGun2:250,
   repair:40,pricePowder:33,priceBall1:50,priceMine:100,stepMine:10,maxTax:30,interval:1}})
  const p=s.players[0]
- assert.equal(income(p).money,40+42-10-4-3-3)
+ assert.equal(income(p).money,44+42-10-4-3-3)
  assert.equal(cost(s,'mine'),120)
  assert.equal(cost(s,'powder'),33)
  assert.equal(cost(s,'ball1'),50)
@@ -75,7 +75,7 @@ test('Custom income and forecast agree. Prices, repair, tax cap and market caden
  const f=forecast(p,20,1)
  play(s,'pass');play(s,'pass')
  assert.equal(p.money,f.money)
- assert.equal(p.powder,51)
+ assert.equal(p.powder,55)
  assert.equal(p.stones,10)
  assert.ok(cost(s,'ball1')<50)
 })

@@ -1,4 +1,4 @@
-import {forecast,income} from './economy.js'
+import {forecast,income,taxMorale} from './economy.js'
 import {supplyGap} from './game.js'
 import {icon} from './art.js'
 
@@ -43,17 +43,20 @@ export function budgetPanel(p){
   '<div id="projection" aria-live="polite"></div></section>'
 }
 export function project(p,tax){
- const now=income(p,tax),later=forecast(p,tax)
+ const now=income(p,tax),later=forecast(p,tax),r=p.rules
  const item=(name,value,change)=>'<div><span>'+name+'</span><strong>'+value+'</strong> '+trend(change)+'</div>'
  const line=(name,value)=>'<div><span>'+name+'</span><b>'+value+'</b></div>'
- const r=p.rules
  const loss=!r.economic?'':later.money<=-r.credit?'Zahlungsunfähig innerhalb von fünf Zügen.':later.population<=r.minPop?'Die Burg verliert in den nächsten fünf Zügen zu viele Einwohner.':''
+ const full=now.population===r.capacity
+ const outlook='In fünf Zügen · '+later.population+' Einwohner'+(later.population===r.capacity?' (Limit)':'')+', '+later.mood+' % Zufriedenheit, '+later.money+' Gold in der Kasse und '+later.taxes+' Gold Steuern pro Zug.'
+ const costs=['Burg '+r.upkeep,'Stadt '+now.housing,'Goldmine '+p.mine*r.mineCost,'Pulvermühle '+p.mill*r.millCost,'Steinbruch '+p.quarry*r.quarryCost]
  return '<div class="vitals">'+item('Einwohner',p.population,now.migration)+item('Zufriedenheit',p.mood+' %',now.mood-p.mood)+
    item('Kasse',resource('coin',p.money),now.money)+'</div>'+
   '<div class="balance">'+line('Steuern','+'+now.taxes)+line('Goldmine','+'+now.gold)+line('Unterhalt','−'+now.upkeep)+
-  line('Bilanz',delta(now.money))+'</div>'+
+  line('Netto / Zug',delta(now.money))+'</div>'+
   '<div class="yield"><b>Nächster Zug</b>'+resource('coin',now.cash)+resource('powder','+'+now.powder+' kg')+resource('brick','+'+now.stones)+'</div>'+
-  '<p class="outlook '+(loss?'down':'')+'">'+(loss||'Bei gleichem Satz erwartest du in fünf Zügen '+later.population+' Einwohner, '+later.mood+' % Zufriedenheit und '+later.taxes+' Gold aus Steuern pro Zug.')+'</p>'+
-  '<details><summary>Wie wirkt sich der Steuersatz aus?</summary><p>Die Prognose setzt unveränderte Bedingungen voraus. Steuern kommen von den Einwohnern. Ihre Zufriedenheit reagiert mit Verzögerung. Unter 60 % wandern Menschen ab, ab 70 % ziehen Menschen zu. Bei weniger als '+r.workforce+' Einwohnern produzieren die Betriebe weniger.</p>'+
-  '<p>Die Burg kostet '+r.upkeep+' Gold pro Zug. Ausbauten kosten zusätzlich Unterhalt. Eine zerstörte Kanone senkt die Zufriedenheit um '+r.gunMood+' Punkte, ein zerstörtes Lager um '+r.storeMood+'. Ein Stadtfest hilft kurzfristig.</p></details>'
+  '<p class="outlook '+(loss?'down':'')+'">'+(loss||outlook)+(full?' Die Stadt ist voll. Weiterer Zuzug ist erst unter '+r.capacity+' Einwohnern möglich.':'')+'</p>'+
+  '<details><summary>Bilanz und Steuern im Detail</summary><p>Unterhalt in Gold pro Zug · '+costs.join(' · ')+'. '+(r.upkeep?'Je zehn weitere Einwohner über 200 kosten ein Gold pro Zug.':'')+'</p>'+
+  '<p>Die Goldmine bringt nach Unterhalt '+delta(now.gold-p.mine*r.mineCost)+' Gold pro Zug. Bei weniger als '+r.workforce+' Einwohnern produzieren die Betriebe weniger.</p>'+
+  '<p>Bei '+tax+' % Steuern nähert sich die Zufriedenheit ohne Schulden und Schäden einem Wert von '+taxMorale(tax,r)+' %. Unter 60 % wandern Menschen ab, ab 70 % ziehen sie zu. Niedrige Steuern beschleunigen die Erholung. Die Prognose gilt ohne weitere Ausgaben oder Treffer.</p></details>'
 }
