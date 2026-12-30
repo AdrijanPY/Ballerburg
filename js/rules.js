@@ -7,7 +7,7 @@ const percent=(key,label,min=0,max=250)=>[key,label,100,min,max,'%']
 const cost=(key,title,n)=>[key,title,n,1,500,'Gold']
 export const sections=[
  ['Startwerte','coin','Beide Burgen starten mit den gleichen Grundwerten. Im Königsduell gelten zusätzlich die Eigenschaften der Könige.',[
-  ['money','Startgold',200,0,5000,'Gold'],
+  ['money','Startgold',145,0,5000,'Gold'],
   ['population','Einwohner',200,1,2000],
   ['mood','Zufriedenheit',75,0,100,'%'],
   ['tax','Steuersatz',20,0,100,'%'],

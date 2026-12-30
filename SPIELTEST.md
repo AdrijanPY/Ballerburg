@@ -2,7 +2,7 @@
 
 ## Was sich im Spiel ändert
 
-Beide Burgen starten im Standardspiel mit 200 Gold. Bei 45° und 6 kg Pulver über dem windstillen Nordfjord legt die Vollkugel aus dem Langrohr bis zur Rückkehr auf Mündungshöhe 3,7 % weniger Strecke zurück. Der Schadensbonus bleibt bei 12 %.
+Beide Burgen starten im Standardspiel mit 145 Gold. Bei 45° und 6 kg Pulver über dem windstillen Nordfjord legt die Vollkugel aus dem Langrohr bis zur Rückkehr auf Mündungshöhe 3,7 % weniger Strecke zurück. Der Schadensbonus bleibt bei 12 %.
 
 Die CPU schätzt die Flugbahn und beobachtet ihre bisherigen Treffer. Das rote Wappen öffnet ihren Haushalt samt Einkäufen. Bei 15 % Steuern wächst eine unbeschädigte Startburg in Classic von 200 auf 205 Einwohner und nimmt nach Unterhalt 15 Gold ein. Ein Treffer auf eine Kanone kann Steine unter der Lafette lösen. Die Clusterbombe verteilt ihre Wirkung auf mehrere Ziele und kostet zum Grundpreis 31 Gold.
 
