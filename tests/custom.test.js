@@ -82,7 +82,7 @@ test('Custom income and forecast agree. Prices, repair, tax cap and market caden
 test('Damage, crater and wall settings have separate effects',()=>{
  function hit(rules){
   const s=newGame({rules})
-  const {shot}=play(s,'shoot',{angle:32,charge:11})
+  const {shot}=play(s,'shoot',{angle:35,charge:11})
   assert.equal(shot.hit.key,'wall')
   return s.players[1].startBlocks-wall(s.players[1])
  }

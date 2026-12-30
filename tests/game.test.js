@@ -35,7 +35,7 @@ test('Projectile integrates altitude, drag, wind, mass and charge, checking moun
  assert.ok(flight(s,45,9,0).x<first.x)
 })
 test('Flag and powder are separate targets and can be replenished',()=>{
- for(const [angle,charge,slot,ball,target] of [[40,20,0,0,'flag'],[47,14,2,3,'powder']]){
+ for(const [angle,charge,slot,ball,target] of [[40,20,0,0,'flag'],[50,15,2,3,'powder']]){
   const s=newGame(),enemy=s.players[1]
   action(s,'gun',{n:slot})
   if(!s.players[0].ammo[ball])action(s,'buy',{id:'ball'+ball})

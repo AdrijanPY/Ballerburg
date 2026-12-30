@@ -54,5 +54,17 @@ test('The long gun adds 12% damage after accounting for impact energy and whole 
   const damage=100-s.players[1].slots[0].hp
   return damage/shot.energy
  }
- assert.ok(Math.abs(rate(2,12)/rate(0,17)-1.12)<.02)
+ assert.ok(Math.abs(rate(2,13)/rate(0,17)-1.12)<.02)
+})
+
+test('At 45 degrees over open water, the long gun loses only 3–4% of its old range',()=>{
+ const s=newGame({map:2,rules:{wind:0}})
+ const {path}=flight(s,45,6,0)
+ // Interpolate the descending crossing at muzzle height to exclude cliff height.
+ const start=path[0],i=path.findIndex((q,k)=>k>1&&q.y>=start.y)
+ assert.ok(i>1)
+ const a=path[i-1],b=path[i]
+ const distance=a.x+(b.x-a.x)*(start.y-a.y)/(b.y-a.y)-start.x
+ const previous=417.04
+ assert.ok(distance>previous*.96&&distance<previous*.97)
 })
