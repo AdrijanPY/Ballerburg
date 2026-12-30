@@ -2,9 +2,15 @@ import {allowed,apply,balls,buildLimit,burn,clamp,guns,products,sites} from './g
 import {income} from './economy.js'
 import {layouts,maps,mirror,random,W} from './world.js'
 
+const skills=[
+ {angle:14,charge:.91,wind:.04,tax:16,urgent:25,invest:.20,levels:1,repair:.18,special:.26},
+ {angle:10,charge:.69,wind:.13,tax:20,urgent:29,invest:.36,levels:1,repair:.32,special:.41},
+ {angle: 6,charge:.41,wind:.22,tax:23,urgent:32,invest:.56,levels:2,repair:.48,special:.55}
+]
+
 // The CPU estimates a broad landing zone from the visible map. It never
 // tries shots in the collision engine or reads the opponent's targets.
-function aim(s,p,level,rand){
+function aim(s,p,skill,rand,ranged){
  const gun=guns[p.selected],mass=balls[p.ball].mass,r=s.rules
  const [x,y]=layouts[p.i]['gun'+p.slot],map=maps[s.map]
  const high=map.peaks.some(([,height])=>height<100)
@@ -12,13 +18,14 @@ function aim(s,p,level,rand){
  const error=()=>rand()*2-1
  // Start at the nearer battlements and gradually work towards the keep.
  const practice=clamp((s.round-4)/18,0,1)
- const target=W-158+practice*60+55*error()
+ const target=W-124+practice*22+65*error()
  const slope=high?54:41
- let elevation=slope+error()*[14,10,6][level]
+ let elevation=slope+error()*skill.angle
  if(last){
   const short=mirror(p.i,last.x)<W-270
   // Raise the barrel when a previous shot went into the mountainside.
-  elevation=.55*elevation+.45*last.angle+(short&&last.y<p.ground-85?6:0)
+  const follow=ranged?.78:.45
+  elevation=(1-follow)*elevation+follow*last.angle+(short&&last.y<p.ground-85?6:0)
  }
  const angle=allowed(p.selected,Math.round(elevation))
  const rad=angle*Math.PI/180
@@ -31,25 +38,28 @@ function aim(s,p,level,rand){
  const units=39.24*r.gravity/100*distance*(mass+drag)*(1-lift*.004)/
   ((49*gun.speed)**2*Math.sin(2*rad))
  const tailwind=p.flag?s.wind*(p.i?-1:1):0
- let estimate=units/Math.max(.65,1-.008*units)-tailwind*[.04,.13,.22][level]
- if(last&&last.ball===p.ball){
+ let estimate=units/Math.max(.65,1-.008*units)-tailwind*skill.wind
+ if(last){
   const miss=target-mirror(p.i,last.x)
   const changed=p.flag&&last.wind!=null?(last.wind-s.wind)*(p.i?-1:1):0
-  const adjusted=last.charge+clamp(miss/55,-4,4)+changed*.12
-  estimate=.55*estimate+.45*adjusted
+  const previous=last.charge*mass/balls[last.ball].mass
+  const adjusted=previous+clamp(miss/55,-4,4)+changed*.12
+  estimate=ranged?.25*estimate+.75*adjusted:.55*estimate+.45*adjusted
  }
  // Even a practiced opponent can misjudge the charge. Opening shots and
  // shots without a flag are particularly uncertain.
- const spread=[.72,.48,.25][level]*(p.last?1-.27*practice:1.35)*(p.flag?1:1.4)
+ const familiar=last&&ranged
+ const uncertainty=skill.charge*(p.last?1-.25*practice:1.16)*(p.flag?1:1.35)
+ const spread=Math.min(.92,uncertainty*(familiar?.72:1))
  let max=r.maxCharge
  while(max&&burn(p,max)>p.powder)max--
  const charge=clamp(Math.round(estimate*(1+spread*error())),1,max)
  return {type:'shoot',angle,charge}
 }
 
-function taxRate(p,level){
+function taxRate(p,skill){
  const short=p.siege>0||p.money<35
- const preferred=short?[25,29,32][level]:p.money>265?12:p.mood<62?16:[16,20,23][level]
+ const preferred=short?skill.urgent:p.money>265?12:p.mood<62?16:skill.tax
  let tax=Math.min(preferred,p.rules.maxTax)
  // Ease off if the current tax rules drive workers away, unless facing
  // bankruptcy. The same forecast is available in the player's ledger.
@@ -62,8 +72,11 @@ function taxRate(p,level){
 // untouched until the caller plays the returned actions in order.
 export function bot(state,level=1){
  if(state.winner!==null)return []
- const s={...state,...structuredClone({players:state.players,market:state.market})}
- const p=s.players[s.active],rand=random((s.seed+s.turn*123457+7531)>>>0)
+ const s={...state,players:state.players.slice(),market:structuredClone(state.market)}
+ const p=structuredClone(state.players[s.active])
+ s.players[s.active]=p
+ const skill=skills[level]||skills[1]
+ const rand=random((s.seed^Math.imul(0x9e3779b1,s.turn+1))>>>0)
  const actions=[]
  const act=a=>{
   if(!apply(s,a))return false
@@ -72,23 +85,29 @@ export function bot(state,level=1){
  }
  const pass=()=>actions.concat({type:'pass'})
  const buy=id=>act({type:'buy',id})
- const offers=()=>products(s,p)
- const price=id=>offers().find(a=>a.id===id).price
- const tax=taxRate(p,level)
+ // Prices are fixed until the next round. For empty gun slots we need
+ // the full purchase quote, not the selected gun's repair price.
+ const offers=products(s,{...p,gun:0})
+ const price=id=>offers.find(a=>a.id===id).price
+ const tax=taxRate(p,skill)
  if(p.tax!==tax)act({type:'tax',n:tax})
 
  // Keep one working gun. Don't pay for idle replacements while short on
  // ammunition. Selecting a different type can change powder consumption.
  if(!p.slots.some(g=>g.hp)){
-  const cheapest=offers().filter(q=>q.gun!==undefined).sort((a,b)=>a.price-b.price)[0]
+  const cheapest=offers.filter(q=>q.gun!==undefined).sort((a,b)=>a.price-b.price)[0]
   if(!buy(cheapest.id))return pass()
  }
  const slots=[0,1,2,3].filter(i=>p.slots[i].hp)
  let slot=slots[Math.floor(rand()*slots.length)]
- if(p.last&&slots.includes(p.last.slot)&&rand()<.55)slot=p.last.slot
+ // Only the observed landing area matters. No score for hitting a room,
+ // a gun or the king is available to the planner.
+ const range=p.last&&mirror(p.i,p.last.x)
+ const ranged=p.last&&range>=W-265&&range<=W-20&&p.last.y<maps[s.map].floor[1-p.i]
+ if(p.last&&slots.includes(p.last.slot)&&rand()<(ranged?.68:.46))slot=p.last.slot
  if(slot!==p.slot)act({type:'gun',n:slot})
 
- const ammo=offers().filter(q=>q.ball!==undefined).sort((a,b)=>a.price/a.qty-b.price/b.qty)
+ const ammo=offers.filter(q=>q.ball!==undefined).sort((a,b)=>a.price/a.qty-b.price/b.qty)
  const powder=price('powder')
  if(!p.ammo.some(Boolean)){
   const cash=p.money-(p.powder<burn(p,1)?powder:0)
@@ -108,10 +127,10 @@ export function bot(state,level=1){
 
  // Invest only when the actual workforce, upkeep and market prices make
  // the upgrade useful. Avoid buying every turn, especially on easy.
- if(rand()<[.20,.36,.56][level]){
+ if(rand()<skill.invest){
   const improvements=[]
   for(const id of ['mine','mill','quarry']){
-   if(p[id]>=(level===2?2:1)||!afford(id)||id==='quarry'&&p.stones>2)continue
+   if(p[id]>=skill.levels||!afford(id)||id==='quarry'&&p.stones>2)continue
    if(id==='mill'&&budget.powder>=burn(p,13))continue
    const after=income({...p,[id]:p[id]+1})
    const net=after.money-budget.money+(after.powder-budget.powder)*powder/20+
@@ -121,25 +140,29 @@ export function bot(state,level=1){
   const best=improvements.sort((a,b)=>b.value-a.value)[0]
   if(best)buy(best.id)
  }
- if(slots.length<3&&rand()<.5){
+ if(slots.length<3&&rand()<.5&&afford('gun0')){
   const empty=p.slots.findIndex(g=>!g.hp)
   act({type:'gun',n:empty})
-  if(afford('gun0'))buy('gun0')
+  buy('gun0')
   act({type:'gun',n:slot})
  }
- if(p.stones&&p.placed<buildLimit(p)&&rand()<[.18,.32,.48][level]){
+ if(p.stones&&p.placed<buildLimit(p)&&rand()<skill.repair){
   const damaged=sites(s,p).filter(q=>q.x<265)
   const b=damaged[Math.floor(rand()*damaged.length)]
   if(b)act({type:'place',x:b.x,y:b.y})
  }
 
  let ball=p.ammo[0]?0:p.ammo.findIndex(Boolean)
- if(p.last&&rand()<[.26,.41,.55][level]+Math.min(.22,s.round*.012)){
+ if(p.last&&rand()<skill.special+Math.min(.22,s.round*.012)){
   const specials=ammo.filter(q=>q.ball&&q.ball!==p.last.ball&&(p.ammo[q.ball]||afford(q.id)))
-  const preference=q=>q.ball===3&&s.round>=7?.62:1
-  const choice=specials.map(q=>({...q,cost:p.ammo[q.ball]?0:q.price*(.6+rand())*preference(q)})).sort((a,b)=>a.cost-b.cost)[0]
+  // After ranging in, favour a wall breach, unless the market is dear.
+  const candidates=specials.map(q=>{
+   const preference=q.ball===3&&s.round>=7?.62:1
+   return {...q,cost:p.ammo[q.ball]?0:q.price*(.6+rand())*preference}
+  })
+  const choice=candidates.sort((a,b)=>a.cost-b.cost)[0]
   if(choice&&(p.ammo[choice.ball]||buy(choice.id)))ball=choice.ball
  }
  if(p.ball!==ball)act({type:'ball',n:ball})
- return actions.concat(aim(s,p,level,rand))
+ return actions.concat(aim(s,p,skill,rand,ranged))
 }
