@@ -20,7 +20,7 @@ export function surface(map,x){
  return Math.floor(Math.min(y+Math.floor((p-269)/14)*18+Math.max(0,Math.sin(p*.63)*4)+5,ridge))
 }
 export const flagX=(i,wind)=>48+(i?-1:1)*(wind<0?-13:13)
-const shared={king:[94,-15,8,11],powder:[49,-62,11,12],ammo:[142,-37,13,12],flag:[33,-154,18,10]}
+const shared={king:[106,-18,12,14],powder:[49,-62,11,12],ammo:[142,-37,13,12],flag:[33,-154,18,10]}
 export const layouts=[
  {...shared,gun0:[85,-102,14,11],gun1:[126,-66,14,11],gun2:[168,-66,14,11],gun3:[238,-42,14,11]},
  {...shared,gun0:[82,-96,14,11],gun1:[126,-66,14,11],gun2:[166,-66,14,11],gun3:[235,-54,14,11]}

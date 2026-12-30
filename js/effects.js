@@ -47,7 +47,7 @@ export function impact(result){
  const hit=result.shot
  if(!hit||!result.events.some(e=>e.radius))return
  const pan=(hit.x/960-.5)*.8
- play('impactstone',hit.events?.4:hit.hit?.72:.40,hit.events?1.17:hit.hit?1:.82,pan)
+ play('impactstone',hit.fragment?.4:hit.hit?.72:.40,hit.fragment?1.17:hit.hit?1:.82,pan)
  if(result.events.some(e=>e.store))play('magazine',.88,.91,pan)
  else if(hit.explosive)play('magazine',.46,1.19,pan)
 }
@@ -59,6 +59,14 @@ export function emit(fx,x,y,size,cannon=false){
   const a=Math.random()*Math.PI*2,v=Math.random()*size*4+20
   fx.debris.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-38,life:Math.random()*.54+.15,
    w:2+Math.floor(Math.random()*5),k:(cannon?['#fefadb','#ffa941','#d1d4d9','#83848c']:['#ffd56a','#fa6923','#655269','#bbb2a9','#ffd592'])[j%(cannon?4:5)]})
+ }
+}
+export function rubble(fx,blocks){
+ for(const b of blocks){
+  for(let i=0;i<3;i++){
+   fx.debris.push({x:b.x+i*2-2,y:b.y,vx:(Math.random()-.5)*95,vy:-12-Math.random()*61,
+    life:.47+Math.random()*.35,w:2+Math.floor(Math.random()*4),k:['#cbbead','#77758c','#524c61'][i]})
+  }
  }
 }
 export function step(fx,dt){

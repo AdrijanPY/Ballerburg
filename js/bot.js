@@ -95,10 +95,13 @@ export function bot(state,level=1){
  // Keep one working gun. Don't pay for idle replacements while short on
  // ammunition. Selecting a different type can change powder consumption.
  if(!p.slots.some(g=>g.hp)){
-  const cheapest=offers.filter(q=>q.gun!==undefined).sort((a,b)=>a.price-b.price)[0]
+  const cost=q=>q.price+(p.powder<burn({...p,selected:q.gun},1)?price('powder'):0)
+  const cheapest=offers.filter(q=>q.gun!==undefined).sort((a,b)=>cost(a)-cost(b))[0]
   if(!buy(cheapest.id))return pass()
  }
- const slots=[0,1,2,3].filter(i=>p.slots[i].hp)
+ const working=[0,1,2,3].filter(i=>p.slots[i].hp)
+ const loaded=working.filter(i=>burn({...p,selected:p.slots[i].type},1)<=p.powder)
+ const slots=loaded.length?loaded:working
  let slot=slots[Math.floor(rand()*slots.length)]
  // Only the observed landing area matters. No score for hitting a room,
  // a gun or the king is available to the planner.
@@ -140,7 +143,7 @@ export function bot(state,level=1){
   const best=improvements.sort((a,b)=>b.value-a.value)[0]
   if(best)buy(best.id)
  }
- if(slots.length<3&&rand()<.5&&afford('gun0')){
+ if(working.length<3&&rand()<.5&&afford('gun0')){
   const empty=p.slots.findIndex(g=>!g.hp)
   act({type:'gun',n:empty})
   buy('gun0')

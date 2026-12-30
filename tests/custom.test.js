@@ -136,3 +136,13 @@ test('Shortfall includes unpaid debt only when supplies have to be purchased',()
  p.ammo.fill(0)
  assert.equal(supplyGap(s,p),31)
 })
+
+test('An affordable field cannon can lift a blockade with one kg left',()=>{
+ const s=newGame({rules:{slot0:3,slot1:3,slot2:3,slot3:3,powder:1,burn:110,money:80}})
+ const p=s.players[0]
+ play(s,'gun',{n:2})
+ assert.equal(supplyGap(s,p),0)
+ play(s,'buy',{id:'gun0'})
+ play(s,'shoot',{angle:45,charge:1})
+ assert.equal(p.powder,0)
+})

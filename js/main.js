@@ -7,7 +7,7 @@ import {W,H,layouts,maps,mirror} from './world.js'
 import {draw} from './scene.js'
 import {newGame,apply,bot,integrity,allowed,clamp,products,sites,target,center,gunKey,
  guns,balls,kings,cap,buildLimit,burn,problem,names,ammoDetails,income} from './game.js'
-import {wake,report,impact,separate,silence,durationFor,emit,step} from './effects.js'
+import {wake,report,impact,separate,silence,durationFor,emit,rubble,step} from './effects.js'
 import {connect,generate} from './network.js'
 
 initUI()
@@ -54,7 +54,7 @@ function updateAim(){
   el.style.setProperty('--value',100*(value-el.min)/(el.max-el.min)+'%')
  }
  $('#degrees').textContent=p.angle+'°'
- $('#kg').textContent=p.charge+' kg'+(burn(p,p.charge)===p.charge?'':' → '+burn(p,p.charge))
+ $('#kg').textContent=p.charge+(burn(p,p.charge)===p.charge?'':'→'+burn(p,p.charge))+' kg'
  $('#charge').title='Verbrauch: '+burn(p,p.charge)+' kg'
  state.angle=playing().angle
  const reason=problem(p)
@@ -138,7 +138,10 @@ function action(a,remote=false){
 }
 function hitEffects(shot,events){
  if(!muted)impact({shot,events})
- for(const event of events)if(event.radius&&!reduced)emit(fx,event.x,event.y,event.radius)
+ if(!reduced)for(const event of events){
+  if(event.radius)emit(fx,event.x,event.y,event.radius)
+  if(event.broken)rubble(fx,event.broken)
+ }
 }
 function finish(result){
  anim=null;fx.ball=null;fx.fragments=null;fx.recoil=0
@@ -184,7 +187,7 @@ function animateCluster(shot,tick){
  const parts=shot.fragments
  while(anim.landed<parts.length&&parts[anim.landed].ticks<=tick){
   const part=parts[anim.landed++]
-  hitEffects(part,part.events)
+  hitEffects({...part,fragment:true},part.events)
   if(part.frame)Object.assign(anim.before,part.frame)
  }
  fx.fragments=parts.slice(anim.landed).map(part=>position(part,tick))

@@ -37,8 +37,8 @@ test('One Brecher destroys a fresh gun. It can be replaced in the same slot',()=
  assert.ok(apply(s,{type:'buy',id:'gun0'}))
  assert.deepEqual(enemy.slots[2],{hp:100,type:0})
 })
-test('A Brecher makes a five-stone opening. Ordinary hits remain local',()=>{
- for(const [ball,angle,charge,lost] of [[0,32,11,1],[1,33,12,2],[3,32,14,5]]){
+test('Wall hits open broad gaps while a breaker penetrates five layers',()=>{
+ for(const [ball,angle,charge,lost] of [[0,32,11,5],[1,33,12,7],[3,32,14,5]]){
   const s=newGame(),enemy=s.players[1],ground=s.terrain
   const {shot}=fire(s,ball,angle,charge)
   assert.equal(shot.hit.key,'wall')
@@ -104,4 +104,16 @@ test('Replaying shots and purchases produces identical craters and game state',(
   assert.deepEqual(host,guest)
  }
  assert.ok(host.terrain.includes(HOLE))
+})
+
+test('A cannon hit tears through its mounting, respecting the wall toggle',()=>{
+ for(const walls of [100,0]){
+  const s=newGame({rules:{walls}}),q=s.players[1]
+  const {shot,events}=fire(s,0,45,9)
+  assert.equal(shot.hit.key,'gun2')
+  const lost=q.startBlocks-q.blocks.length
+  if(walls)assert.ok(lost>=3&&events.some(e=>e.broken))
+  else assert.equal(lost,0)
+  assert.ok(q.king)
+ }
 })

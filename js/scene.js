@@ -403,7 +403,7 @@ function castle(p,t,aim,recoil,active,wind){
   let [x,dy,rx,ry]=parts[key]
   let y=g+dy
   arch(x,y+ry,rx+3,ry*2+4)
-  if(key==='king'&&p.king)sprite(c,'king',x-6,y-6,1,{...team(i),l:kings[p.ruler]?.hair||'#804227'})
+  if(key==='king'&&p.king)sprite(c,'king',x-13,y-13,2,{...team(i),l:kings[p.ruler]?.hair||'#804227'})
   if(key==='powder'&&p.powder)sprite(c,'powder',x-8,y-6)
   if(key==='ammo'&&p.ammo.some(Boolean)){
    for(let j=0;j<3;j++)for(let a=0;a<=j;a++){

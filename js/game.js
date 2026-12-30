@@ -11,8 +11,8 @@ export const guns=[
  {name:'Langrohr',speed:1.17,range:[5,57],length:30,desc:'Flache Fernschüsse mit 12 % mehr Schaden.'}
 ]
 export const balls=[
- {name:'Vollkugel',mass:1,power:.68,radius:11,crater:15,qty:3,desc:'Preiswert. Beschädigt eine kleine Stelle.',tint:'#c7d4e6'},
- {name:'Sprengkugel',mass:1.12,power:.9,radius:18,crater:24,qty:1,desc:'Trifft mehrere Steine und sprengt breite Krater.',tint:'#ff7948'},
+ {name:'Vollkugel',mass:1,power:.68,radius:17,core:14,crater:18,qty:3,desc:'Preiswert. Schlägt ein Loch in die Mauer.',tint:'#c7d4e6'},
+ {name:'Sprengkugel',mass:1.12,power:.9,radius:23,core:19,carriage:18,crater:27,qty:1,desc:'Trifft mehrere Steine und sprengt breite Krater.',tint:'#ff7948'},
  {name:'Clusterbombe',mass:1.08,power:.68,radius:10,crater:13,qty:1,cluster:true,desc:'Teilt sich vor der Burg in kleine Kugeln.',tint:'#c798ff'},
  {name:'Brecher',mass:1.26,power:.95,radius:9,crater:13,qty:1,breaker:true,drill:32,
   desc:'Durchschlägt Mauerwerk und gräbt tiefe Löcher.',tint:'#64d0ff'}
@@ -88,12 +88,16 @@ export function products(s,p){
 // Only count a blockade when even the cheapest immediate resupply is
 // unaffordable. A rich player who voluntarily saves ammunition is safe.
 export function supplyGap(s,p){
- const offers=products(s,p)
- let need=0
- if(!p.slots.some(q=>q.hp))need+=Math.min(...offers.filter(q=>q.gun!==undefined).map(q=>q.price))
+ const offers=products(s,{...p,gun:0})
+ const powder=offers.find(q=>q.id==='powder').price
+ // Compare complete fireable setups, including the field gun's discount.
+ const setups=offers.filter(q=>q.gun!==undefined).map(q=>{
+  const owned=p.slots.some(g=>g.hp&&g.type===q.gun)
+  const resupply=p.powder<burn({...p,selected:q.gun},1)
+  return (owned?0:q.price)+(resupply?powder:0)
+ })
+ let need=Math.min(...setups)
  if(!p.ammo.some(Boolean))need+=Math.min(...offers.filter(q=>q.ball!==undefined).map(q=>q.price))
- const best=p.slots.some(q=>q.hp&&q.type===0)?0:p.selected
- if(p.powder<burn({...p,selected:best},1))need+=offers.find(q=>q.id==='powder').price
  return need?Math.max(0,need-p.money):0
 }
 function selectGun(p,i){
@@ -196,14 +200,28 @@ function blast(s,events,x,y,radius,power,{direct,ammo,store=false}={}){
  const chain=[],r=s.rules
  for(let p of s.players){
   if(mirror(p.i,x)>276+radius)continue
-  for(let b of p.blocks){
-   const d=dist(x,y,mirror(p.i,b.x),b.y)
-   if(d<radius||b===direct?.b){
-    const core=direct?.b===b||direct?.b&&radius>=18&&d<7
-    b.hp=Math.max(0,b.hp-r.walls/100*(core?(ammo?.fragment?.52:1):power*1.18*(1-d/radius)**1.25))
-   }
+  // A hit on a cannon also breaks stones under its carriage. Keep
+  // damage to rooms and nearby guns centred on the actual impact.
+  const carriage=direct?.i===p.i&&direct.key.startsWith('gun')&&!ammo.fragment
+  const [cx,cy]=carriage?center(p,direct.key):[x,y]
+  const size=ammo?radius/ammo.radius:1
+  const strength=ammo?r.damage*r['power'+s.players[s.active].ball]/10000:1
+  const core=carriage?(ammo.carriage||14):direct?.b?ammo.core||0:0
+  const inner=core*size*Math.sqrt(strength)
+  const broken=[]
+  for(const b of p.blocks){
+   const bx=mirror(p.i,b.x)
+   const d=dist(x,y,bx,b.y)
+   const solidHit=b===direct?.b||inner>0&&dist(cx,cy+(carriage?9:0),bx,b.y)<=inner
+   if(!solidHit&&d>=radius)continue
+   const loss=solidHit?(ammo?.fragment ? .58 : Math.min(1.6,strength)):power*1.18*(1-d/radius)**1.25
+   b.hp=Math.max(0,b.hp-r.walls/100*loss)
+   if(b.hp<=.05)broken.push({x:bx,y:b.y})
   }
-  p.blocks=p.blocks.filter(b=>b.hp>.05)
+  if(broken.length){
+   events.push({broken})
+   p.blocks=p.blocks.filter(b=>b.hp>.05)
+  }
   for(let key of Object.keys(layouts[p.i])){
    const [cx,cy]=center(p,key,s.wind),d=dist(x,y,cx,cy)
    const exact=direct?.i===p.i&&direct.key===key
@@ -249,7 +267,11 @@ function blast(s,events,x,y,radius,power,{direct,ammo,store=false}={}){
 const fragment={fragment:true,mass:.64,power:.68*.48,radius:9,crater:8}
 function resolveImpact(s,p,shot,ammo,events){
  const g=p.selected,r=s.rules
- if(shot.through.length)for(const q of s.players)q.blocks=q.blocks.filter(b=>!shot.through.includes(b))
+ if(shot.through.length)for(const q of s.players){
+  const broken=q.blocks.filter(b=>shot.through.includes(b)).map(b=>({x:mirror(q.i,b.x),y:b.y}))
+  if(broken.length)events.push({broken})
+  q.blocks=q.blocks.filter(b=>!shot.through.includes(b))
+ }
  const power=ammo.power*1.06*1.22*(r.damage/100)*(r['power'+p.ball]/100)*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.12:1)
  const size=g===1?1.15:1
  if(r.terrain&&!shot.hit&&solid(s.terrain,shot.x,shot.y)){
@@ -260,8 +282,8 @@ function resolveImpact(s,p,shot,ammo,events){
  }
  if(shot.x>=0&&shot.x<=W)blast(s,events,shot.x,shot.y,ammo.radius*size*r.blast/100,power,{direct:shot.hit,ammo})
  if(ammo.fragment)return
- if(shot.through.length){
-  const count=shot.through.length+(shot.hit?.b?1:0)
+ const count=events.reduce((n,e)=>n+(e.broken?.length||0),0)
+ if(count){
   events.push({msg:count+(count===1?' Mauerstein':' Mauersteine')+' durchbrochen'})
  }else if(!shot.hit)events.push({msg:shot.x<0||shot.x>W?'Über die Burg hinaus!':shot.crater?'Krater im Gelände':shot.y>=386?'Ins Wasser gefallen':'Boden getroffen'})
  else if(shot.hit.b&&!events.some(e=>e.msg))events.push({msg:'Mauer getroffen'})

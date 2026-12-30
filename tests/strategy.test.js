@@ -135,7 +135,7 @@ test('Flat volleys are blocked on four high maps. Each side has a viable steep s
   }
  }
 })
-test('A standard hit is repairable. The Brecher has a higher limit for wall penetration',()=>{
+test('A standard hit is repairable. Non-magazine hits leave the castle standing',()=>{
  const s=newGame(),enemy=s.players[1]
  const r=play(s,'shoot',{angle:45,charge:9})
  assert.equal(r.shot.hit.key,'gun2')
@@ -148,7 +148,11 @@ test('A standard hit is repairable. The Brecher has a higher limit for wall pene
    if(ball>1)play(state,'buy',{id:'ball'+ball})
    play(state,'ball',{n:ball})
    const result=play(state,'shoot',{angle,charge:14}),other=state.players[1]
-   if(!result.events.some(e=>e.store))assert.ok(other.startBlocks-other.blocks.length<=(ball===3?5:4))
+   if(!result.events.some(e=>e.store)){
+    const lost=other.startBlocks-other.blocks.length
+    assert.ok(lost<=other.startBlocks*.12)
+    assert.equal(lost,result.events.reduce((sum,e)=>sum+(e.broken?.length||0),0))
+   }
   }
  }
 })
