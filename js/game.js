@@ -197,6 +197,8 @@ export function problem(p,charge=p.charge,ball=p.ball){
  if(p.powder<burn(p,charge))return 'Zu wenig Pulver – Ladung senken oder nachkaufen'
  return ''
 }
+// Scale projectile damage once. Magazine explosions have their own strength.
+const shotDamage=.98
 function blast(s,events,x,y,radius,power,{direct,ammo,store=false}={}){
  events.push({x,y,radius,store})
  const chain=[],r=s.rules
@@ -216,7 +218,7 @@ function blast(s,events,x,y,radius,power,{direct,ammo,store=false}={}){
    const d=dist(x,y,bx,b.y)
    const solidHit=b===direct?.b||inner>0&&dist(cx,cy+(carriage?9:0),bx,b.y)<=inner
    if(!solidHit&&d>=radius)continue
-   const loss=solidHit?(ammo?.fragment ? .58 : Math.min(1.6,strength)):power*1.18*(1-d/radius)**1.25
+   const loss=solidHit?shotDamage*(ammo?.fragment ? .58 : Math.min(1.6,strength)):power*1.18*(1-d/radius)**1.25
    b.hp=Math.max(0,b.hp-r.walls/100*loss)
    if(b.hp<=.05)broken.push({x:bx,y:b.y})
   }
@@ -274,7 +276,7 @@ function resolveImpact(s,p,shot,ammo,events){
   if(broken.length)events.push({broken})
   q.blocks=q.blocks.filter(b=>!shot.through.includes(b))
  }
- const power=ammo.power*1.06*1.22*(r.damage/100)*(r['power'+p.ball]/100)*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.12:1)
+ const power=shotDamage*ammo.power*1.06*1.22*(r.damage/100)*(r['power'+p.ball]/100)*shot.energy*(p.ruler===2?1.3:1)*(g===2?1.12:1)
  const size=g===1?1.15:1
  if(r.terrain&&!shot.hit&&solid(s.terrain,shot.x,shot.y)){
   const scale=(.85+.22*shot.energy)*r.terrain/100

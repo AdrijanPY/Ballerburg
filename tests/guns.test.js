@@ -71,3 +71,10 @@ test('At 45 degrees over open water, range drops 3% for the long gun and 8–9% 
   assert.ok(reduction>min&&reduction<max)
  }
 })
+
+test('The projectile damage reduction also applies at the center of a wall hit',()=>{
+ const s=newGame({rules:{walls:50}})
+ const {shot}=apply(s,{type:'shoot',angle:39,charge:11})
+ assert.equal(shot.hit.key,'wall')
+ assert.equal(shot.hit.b.hp,1-.5*.98)
+})
