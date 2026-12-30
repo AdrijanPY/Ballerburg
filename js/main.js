@@ -1,3 +1,4 @@
+import {hitNotice} from './feedback.js'
 import {scoreboard} from './results.js'
 import {marketInfo,changeLabel,warning,budgetPanel,project,supplyWarning} from './budget.js'
 import {defaults,presetName} from './rules.js'
@@ -8,7 +9,7 @@ import {W,H,layouts,maps,mirror} from './world.js'
 import {draw} from './scene.js'
 import {newGame,apply,bot,integrity,allowed,clamp,products,sites,target,center,gunKey,
  guns,balls,kings,cap,buildLimit,burn,problem,names,ammoDetails,income} from './game.js'
-import {wake,report,impact,separate,silence,durationFor,emit,rubble,step} from './effects.js'
+import {wake,report,impact,separate,silence,durationFor,emit,rubble,step,burst} from './effects.js'
 import {connect,generate} from './network.js'
 
 initUI()
@@ -19,7 +20,7 @@ let config={rules:defaults,map:0,royal:false,rulers:[0,1],seed:makeSeed()},draft
 let cpuTurn=null
 let state=newGame(config),room,pending,building=false,anim=null,autoAt=0,onlineReady=false
 let muted=false,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
-let fx={debris:[]},inbox=[],toastTimer,screen='',previous=0
+let fx={debris:[]},inbox=[],toastTimer,endTimer,screen='',previous=0
 const playing=()=>state.players[state.active]
 const side=()=>mode==='local'?state.active:mode==='online'?room?.local??0:0
 const user=()=>state.players[side()]
@@ -29,10 +30,21 @@ const img=(name,i=0,override)=>'<img alt="" src="'+icon(name,i,override)+'">'
 const money=n=>img('coin')+' '+n
 const ammoPic=i=>icon('ball',0,{a:balls[i].tint,b:i?balls[i].tint:'#8995ac'})
 const percent=(p,n)=>Math.round(p.slots[n].hp/cap(p)*100)
-function toast(msg){
+function toast(msg,notice){
+ const el=$('#toast')
+ el.classList.toggle('hit',!!notice)
  clearTimeout(toastTimer)
- $('#toast').textContent=msg
- $('#toast').classList.toggle('on',!!msg)
+ if(notice){
+  el.style.setProperty('--accent',notice.side?'#ff878e':'#64bcff')
+  el.innerHTML=img(notice.icon,notice.side)+'<div><strong></strong><span></span></div>'
+  el.querySelector('strong').textContent=notice.title
+  el.querySelector('span').textContent=[...notice.details,msg].filter(Boolean).join(' · ')
+  el.classList.add('on')
+  toastTimer=setTimeout(()=>toast(''),2900)
+  return
+ }
+ el.textContent=msg
+ el.classList.toggle('on',!!msg)
  if(msg)toastTimer=setTimeout(()=>toast(''),2400)
 }
 function view(n){
@@ -42,6 +54,7 @@ function view(n){
 all('#views button').forEach((b,i)=>b.onclick=()=>view(i))
 function reset(kind,cfg,difficulty=level){
  view(1);$('main').classList.remove('firing');mode=kind;config=cfg;level=difficulty
+ clearTimeout(endTimer)
  cpuTurn=null
  state=newGame(cfg);anim=null;inbox=[];building=false;fx={debris:[]}
  if(kind!=='online'){room?.close();room=null}
@@ -133,6 +146,7 @@ function action(a,remote=false){
  if(!result)return false
  if(mode==='online'&&!remote)room.submit(a)
  if(result.shot){
+  if($('#toast').classList.contains('hit'))toast('')
   view(1)
   const p=before.players[before.active]
   before.angle=a.angle;p.angle=a.angle
@@ -151,22 +165,38 @@ function action(a,remote=false){
 function hitEffects(shot,events){
  if(!muted)impact({shot,events})
  if(!reduced)for(const event of events){
-  if(event.radius)emit(fx,event.x,event.y,event.radius)
+  if(event.radius){
+   emit(fx,event.x,event.y,event.radius)
+   if(shot.hit||shot.crater||event.store)burst(fx,event,shot.fragment)
+  }
   if(event.broken)rubble(fx,event.broken)
  }
 }
 function finish(result){
+ const notice=result.shot&&hitNotice(result.shot,anim.before.active)
+ if(notice&&!reduced){
+  const side=notice.side
+  fx.labels=result.shot.losses[side].guns.map(g=>{
+   const [x,y]=center(state.players[side],'gun'+(g.slot-1))
+   return {x,y,age:0,loss:g.loss,destroyed:!g.hp}
+  })
+ }
  anim=null;fx.ball=null;fx.fragments=null;fx.recoil=0
- const msg=[...new Set(result.events.filter(e=>e.msg).map(e=>e.msg))]
+ const msg=[...new Set(result.events.filter(e=>e.msg&&(!notice||e.market)).map(e=>e.msg))]
  if(result.shot&&!result.shot.fragments)hitEffects(result.shot,result.events)
  $('main').classList.remove('firing')
  if(result.shot||result.passed){
   const who=playing()
   if(who.money<0&&state.winner===null)msg.push('Schulden · '+Math.abs(who.money)+' Gold')
  }
- if(msg.length)toast(msg.join(' · '))
+ if(notice||msg.length)toast(msg.join(' · '),notice)
  sync()
- if(state.winner!==null)win()
+ if(state.winner!==null){
+  const ended=state
+  // Leave the final impact visible before the results cover the field.
+  if(result.shot&&!reduced)endTimer=setTimeout(()=>{if(state===ended&&!dialog.open)win()},900)
+  else win()
+ }
 }
 function fire(){
  if(state.winner!==null)return win()
@@ -460,6 +490,7 @@ function lobby(host,code,options){
  pending=link
 }
 function win(){
+ clearTimeout(endTimer)
  const i=state.winner
  const who=names[1-i]
  const reason={

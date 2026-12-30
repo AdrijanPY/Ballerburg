@@ -326,7 +326,7 @@ function next(s,events){
  }
  if(s.turn%2===0&&(s.round-1)%r.interval===0){
   reprice(s)
-  if(r.volatility)events.push({msg:'Neue Marktpreise'})
+  if(r.volatility)events.push({msg:'Neue Marktpreise',market:true})
  }
  p.siege=r.economic&&supplyGap(s,p)>0?p.siege+1:0
  if(r.economic){

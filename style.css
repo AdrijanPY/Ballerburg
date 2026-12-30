@@ -512,3 +512,12 @@ dialog:has(.results)>section{padding-block:14px 0}
  dialog:has(.results) .heading{position:static;padding-block:4px}
  .results+.actions{position:static}
 }
+
+#toast.hit{display:flex;align-items:center;gap:.8em;text-align:left;padding:.55em 1em;border:1px solid #65728a;border-left:4px solid var(--accent);background:#111c31f7}
+#toast.hit img{width:2.1em;max-height:2.1em}
+#toast.hit strong{font-size:1.12em;color:var(--gold)}
+#toast.hit span:not(:empty){display:block;margin-top:.12em;color:#e3ecfc;font-size:.96em}
+@media(max-width:540px),(max-height:480px){
+ #toast.hit{font-size:12px;gap:.5em;padding:.38em .65em;max-width:95%;bottom:3px}
+ #toast.hit img{width:1.65em}
+}

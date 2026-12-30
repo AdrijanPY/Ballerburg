@@ -1,6 +1,6 @@
 import {W,H,random,mirror,surface,layouts,maps,height,flagX} from './world.js'
 import {ROCK,HOLE,solid} from './terrain.js'
-import {kings} from './game.js'
+import {kings,cap} from './game.js'
 import {sprite,team} from './art.js'
 let c,rand
 const r=n=>Math.floor(rand()*n)
@@ -460,12 +460,58 @@ function castle(p,t,aim,recoil,active,wind){
   for(let a=-6;a<=6;a++){
    rect(x+a,y+2,1,2,trim[4]);rect(x-1,y+a+3,2,1,trim[4])
   }
+  if(slot.hp<cap(p)){
+   const fraction=slot.hp/cap(p)
+   rect(x-12,y+12,24,5,'#161527')
+   rect(x-11,y+13,22,3,'#534156')
+   rect(x-11,y+13,Math.max(1,Math.round(fraction*22)),3,fraction<=.33?'#ff6357':'#ffc74f')
+  }
   oval(x,y+3,4,4,'#181427');oval(x,y+3,3,3,'#f09b33');rect(x-1,y+1,2,2,'#ffe280')
  }else{
   rect(x-15,y+9,29,3,trim[2]);rect(x-5,y+4,8,6,rock[0])
   rect(x+5,y+2,7,10,rock[1])
  }
  }
+ c.restore()
+}
+function shockwave({x,y,size,age,seeds,store}){
+ const progress=Math.min(1,age/.38)
+ const radius=size*(.6+1.32*(1-(1-progress)**3))
+ c.save()
+ for(const {dx,dy,speed} of seeds){
+  const dust=size*speed*(.42+age*.9)
+  c.globalAlpha=Math.max(0,.58-age*.68)
+  const w=Math.round(size*(.13+.16*age))
+  oval(x+dx*dust,y+dy*dust-age*23,w+2,w,store?'#49384b':'#a79989')
+  if(progress===1)continue
+  c.globalAlpha=1-progress
+  for(let i=0;i<5;i++){
+   const r=radius*speed-i*2
+   rect(x+dx*r,y+dy*r+age*age*40,3,3,i>2?'#ff9c43':'#fff5bb')
+  }
+ }
+ if(progress<1){
+  c.globalAlpha=(1-progress)*.9
+  for(let i=0;i<72;i++){
+   const a=i*Math.PI/36
+   rect(x+Math.cos(a)*radius,y+Math.sin(a)*radius,2,2,'#fff3c3')
+  }
+ }
+ c.restore()
+}
+
+function damageLabel({x,y,age,loss,destroyed}){
+ c.save()
+ c.globalAlpha=Math.min(1,(1.4-age)*3)
+ c.textAlign='center'
+ c.font='23px Jersey, sans-serif'
+ c.strokeStyle='#181729'
+ c.lineWidth=4
+ c.lineJoin='round'
+ c.fillStyle=destroyed?'#ff977c':'#ffdb64'
+ const label='−'+loss,top=Math.round(y-23-18*(1-Math.exp(-age*4)))
+ c.strokeText(label,x,top)
+ c.fillText(label,x,top)
  c.restore()
 }
 let cache,mapId,renderedTerrain,compose
@@ -514,6 +560,7 @@ export function draw(ctx,state,t,fx={}){
    const x=mirror(active,b.x),y=b.y
    rect(x-4,y-3,8,6,'#17243dcc');rect(x-3,y-2,6,4,'#ffce57')
  }
+ for(const q of fx.bursts||[])shockwave(q)
  for(let a of fx.flashes||[]){
   const radius=Math.ceil(a.radius*(1-a.life*3))
   c.globalAlpha=a.life*3
@@ -522,6 +569,7 @@ export function draw(ctx,state,t,fx={}){
   c.globalAlpha=1
  }
  for(let a of fx.debris||[])rect(a.x,a.y,a.w,a.w,a.k)
+ for(const q of fx.labels||[])damageLabel(q)
  if(fx.ball){
   const {x,y}=fx.ball
   if(y+rise<0)poly([x,2,x-6,10,x+6,10],'#ffdf7c')

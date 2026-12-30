@@ -70,9 +70,23 @@ export function rubble(fx,blocks){
  }
 }
 export function step(fx,dt){
+ if(fx.bursts)fx.bursts=fx.bursts.filter(q=>(q.age+=dt)<.86)
+ if(fx.labels)fx.labels=fx.labels.filter(q=>(q.age+=dt)<1.4)
  if(fx.flashes)fx.flashes=fx.flashes.filter(a=>(a.life-=dt)>0)
  for(const q of fx.debris){
   q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=dt*192;q.life-=dt
  }
  fx.debris=fx.debris.filter(q=>q.life>0)
+}
+
+// Short-lived pixel sparks and dust expand from the actual impact point.
+// A magazine blast throws more material than a single cluster fragment.
+export function burst(fx,event,part){
+ const {x,y,radius,store}=event
+ const size=Math.min(38,radius),count=store?14:part?4:8
+ fx.bursts??=[]
+ fx.bursts.push({x,y,size,age:0,store,seeds:Array.from({length:count},(_,j)=>{
+  const a=(j+Math.random()*.65)*2*Math.PI/count
+  return {dx:Math.cos(a),dy:Math.sin(a),speed:.7+Math.random()*.6}
+ })})
 }
